@@ -5,11 +5,12 @@ Den er en vanlig nettside som legges på hjemskjermen, og den virker uten nett.
 
 ## Kom i gang på iPhone
 
-1. Åpne adressen til siden i **Safari**.
-2. Trykk **Del**, og så **Legg til på Hjem-skjerm**.
-3. Åpne Babylogg fra det nye ikonet, og bruk den derfra. Ikonet og Safari har hver sin logg.
+Åpne **https://jredigest.github.io/babylogg/last-ned** i Chrome på telefonen, og følg stegene der. Det er også lenken å sende til andre.
 
-På Android: åpne adressen i Chrome, og velg **Installer app** i menyen.
+1. Trykk **Del** ved adressefeltet, og så **Legg til på Hjem-skjerm**. Safari virker på samme måte.
+2. Åpne Babylogg fra det nye ikonet, og bruk den derfra. Ikonet og nettleseren har hver sin logg.
+
+På Android: trykk på de tre prikkene i Chrome, så **Legg til på startskjermen** og **Installer**.
 
 ## Loggen ligger bare på telefonen
 
