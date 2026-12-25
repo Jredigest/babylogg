@@ -30,7 +30,7 @@ body{position:relative;isolation:isolate}
 .ark{position:relative;max-width:480px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 36px) max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:24px}
 .topp{position:relative;order:-2;padding-top:calc(var(--safe-t) + 34px);text-align:center}
 .maane{width:104px;height:104px;margin:0 auto 20px;filter:drop-shadow(0 0 30px rgba(255,228,196,.42))}
-.sk{position:absolute;top:calc(var(--safe-t) + 78px);width:138px;height:auto} .sk-v{left:-34px} .sk-h{right:-34px;top:calc(var(--safe-t) + 80px)}
+.sk{position:absolute;top:calc(var(--safe-t) + 78px);width:138px;height:auto} .sk-v{left:max(-14px,50% - 254px)} .sk-h{right:max(-14px,50% - 254px);top:calc(var(--safe-t) + 80px)}
 .topp h1{position:relative;font-size:34px;line-height:1.1;text-wrap:balance}
 .topp p{margin-top:10px;color:#c9c4ec;text-wrap:balance}
 .valg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 1px 0 var(--edge)}
@@ -54,9 +54,9 @@ a.btn{text-decoration:none;color:var(--ink)}
 </style>
 </head>
 <body>
-<div class="himmel" aria-hidden="true"></div>
+<div class="himmel" aria-hidden="true"><img class="sk sk-v" src="img/cloud_a_night.webp" alt=""><img class="sk sk-h" src="img/cloud_b_night.webp" alt=""></div>
 <main class="ark">
-  <header class="topp"><img class="sk sk-v" src="img/cloud_a_night.webp" alt=""><img class="sk sk-h" src="img/cloud_b_night.webp" alt=""><img class="maane" src="img/moon.webp" alt=""><h1>Få Babylogg på telefonen</h1><p>Gratis, uten konto, og ingen fil å laste ned. Det tar ett minutt.</p></header>
+  <header class="topp"><img class="maane" src="img/moon.webp" alt=""><h1>Få Babylogg på telefonen</h1><p>Gratis, uten konto, og ingen fil å laste ned. Det tar ett minutt.</p></header>
   <div class="valg" role="group" aria-label="Hvilken telefon har du?"><button type="button" data-vis="iphone">iPhone</button><button type="button" data-vis="android">Android</button></div>
   <button type="button" class="btn btn--main" id="installer" hidden>Installer Babylogg</button>
   <ol class="steg" id="s-iphone">
