@@ -1,0 +1,15 @@
+.kp-inn{line-height:1.45} .kp-st{margin:14px 0 0;line-height:1.45;min-height:1.45em} .kp-st .merk{margin-top:10px}
+.kp-privat{margin:14px 0 0;font-size:var(--t-s);line-height:1.45;color:var(--ink-2)}
+.kp-ok{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:16px 18px;border-radius:var(--r-m);background:color-mix(in srgb,var(--health) 14%,#211d4e);line-height:1.4} .kp-ok .ico{width:26px;height:26px;color:var(--health)}
+#kp-sperret{margin-top:14px} .kp-alt{height:132px;font-size:15px;resize:none}
+.kp-del{margin-top:26px;padding-top:24px;border-top:1px solid var(--hair)} .kp-del h3,.kp-h{font-size:var(--t-m);font-weight:600;letter-spacing:-.01em;font-variation-settings:"ROND" 100}
+.kp-del>p{margin:6px 0 16px;font-size:var(--t-s);line-height:1.5;color:var(--ink-2)} .kp-del .btn+.btn{margin-top:10px} #kp-feil>*{margin-bottom:14px} #kp-lim{margin-top:18px} #kp-lim .btn{margin-top:12px}
+.kp-fil{position:relative;cursor:pointer} .kp-fil input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.kp .btn,.fot .btn{text-align:center} .kp .btn[aria-disabled=true],.kp+.fot .btn[aria-disabled=true]{opacity:.55}
+.kp-h{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-size:var(--t-h);line-height:1.25;outline:none} .kp-h .ico{flex:none;width:28px;height:28px;color:var(--health)} .kp-h .ico:has([href="#i-warn"]){color:var(--late)}
+.kp-liste+.raad{margin-top:14px} .kp-liste{margin:16px 0 0;padding:0;list-style:none} .kp-liste li{position:relative;padding:10px 0 10px 20px;line-height:1.4;border-top:1px solid var(--hair)} .kp-liste li::before{content:"";position:absolute;left:2px;top:1.15em;width:7px;height:7px;border-radius:50%;background:var(--ink-2)}
+.kp .bar{margin:16px 0 0} .kp .bar i{transition:width .2s linear} .kp-antall{margin:12px 0 0;font-size:var(--t-m)}
+.kp-kort{margin:0;padding:18px 20px 20px} .kp-kort h2{font-size:var(--t-m);font-weight:600;letter-spacing:-.01em} .kp-kort p{margin:6px 0 16px;font-size:var(--t-s);line-height:1.5;color:var(--ink-2)}
+.kp-par{display:grid;grid-template-columns:1.5fr 1fr;gap:10px} .kp-par .btn{min-height:56px;padding:0 10px;font-size:var(--t-body)}
+@media (max-width:350px){.kp-par{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.kp .bar i{transition:none}}

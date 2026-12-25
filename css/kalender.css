@@ -1,0 +1,29 @@
+.kal-ny{flex:none} .kal-ny span{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 18px 0 13px;color:var(--ink)} .kal-ny .ico{width:19px;height:19px;color:var(--sleep)}
+.kal-del{margin-top:4px}
+.kal{margin-top:12px;padding:0 6px 6px}
+.kal-topp{display:flex;align-items:center;padding-top:6px}
+.kal-topp h2{flex:1;font-size:var(--t-m);text-align:center;white-space:nowrap}
+.kal-topp .rbtn{background:none;box-shadow:none} .kal-topp .rbtn:active{background:var(--s2)} .kal-topp .rbtn:disabled{opacity:.25}
+.kal-idag{position:relative;min-height:36px;padding:0 14px;border-radius:18px;background:var(--s2);font-size:var(--t-s);font-weight:600} .kal-idag::after{content:"";position:absolute;inset:-6px -4px} .kal-idag:active{background:var(--s3)}
+.kal-ukedager,.kal-dager{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.kal-ukedager{padding-top:2px} .kal-ukedager span{font-size:13px;line-height:20px;text-align:center;color:var(--ink-2)}
+.kal-dager{row-gap:2px;padding:3px 0 8px}
+.kal-d{display:flex;flex-direction:column;align-items:center;height:56px;padding-top:4px;border-radius:18px;transition:background var(--t-press)} .er-seks .kal-d{height:52px;padding-top:3px} .er-seks .kal-d:not(.er-frem) :is(.kal-m,.kal-m img){height:14px}
+.kal-d b{font-size:17px;font-weight:550;line-height:19px;font-variant-numeric:tabular-nums} .kal-d small{font-size:12.5px;line-height:13px;letter-spacing:-.01em;white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.kal-s{flex:none;display:flex;gap:1px;width:22px;height:3px;margin-top:2px;border-radius:2px;overflow:hidden} .kal-s u{min-width:3px}
+.kal-m{display:flex;align-items:center;justify-content:center;gap:1px;height:16px;margin-top:1px} .kal-m img{width:16px;height:16px;object-fit:contain} .kal-m i{font-style:normal;font-size:12px;font-weight:600;line-height:16px;letter-spacing:-.03em;color:var(--ink-2)}
+.kal-d.er-frem b{font-weight:450;color:var(--ink-2)} .kal-d.er-frem .kal-m{height:21px;margin-top:4px} .kal-d.er-frem .kal-m img{width:21px;height:21px} .kal-d.er-frem .kal-m:has(i) img,.kal-m:has(i) img{width:14px}
+.kal-m .er-ok{opacity:.45} .kal-d:disabled{opacity:.3;cursor:default} .kal-d:not(:disabled):active{background:var(--s2)}
+.kal-d.har-avt{background:rgba(196,187,255,.1)} .kal-d.er-idag{box-shadow:inset 0 0 0 2px var(--sleep)} .kal-d.er-paa{background:var(--s3)} .kal-d.er-paa b{font-weight:650;color:var(--ink)} .kal-d.er-paa small,.kal-d.er-paa i{color:#dcd6ff}
+.kal-tall[hidden]{display:none} .kal-tall small{font-size:13px;font-weight:450;color:var(--ink-2)}
+.kal-hode{padding-top:20px} .kal-hode h2{font-size:var(--t-h)} .kal-hode p{margin-top:4px;font-size:var(--t-s)}
+.kal-dag .hend{padding-top:6px}
+.kal-svar .row-main b,.kal-svar .row-main span{overflow-wrap:anywhere} .kal-svar .row-main>span{white-space:pre-line}
+.kal-legg .lenke{margin:2px 0 4px -14px} .kal-legg .btn{min-height:56px;margin:14px 0 6px;font-size:18px}
+.kal-dag .log{padding-top:12px}
+.uv-sum>.kal-maalt{grid-column:1/-1;display:flex;justify-content:center;gap:28px;margin-bottom:-4px;padding-top:12px;border-top:1px solid var(--hair)} .kal-maalt p{display:flex;align-items:center;gap:8px} .kal-maalt img{width:30px;height:30px;margin:0} .kal-maalt b{font-size:20px} .kal-maalt small{margin:0 0 0 3px}
+.kal-tomt{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;margin:8px var(--gap) 16px;padding:16px 18px;border-radius:var(--r-l);background:rgba(196,187,255,.07)} .kal-tomt img{width:52px;height:52px;object-fit:contain} .kal-tomt b{display:block;margin-bottom:2px} .kal-tomt span{font-size:var(--t-s);line-height:1.4;color:var(--ink-2)}
+.kal-vent{display:grid;gap:16px;margin-top:8px;padding:24px 20px;border-radius:var(--r-l);background:rgba(196,187,255,.07)} .kal-vent .vent{width:100%;height:20px} .kal-vent .vent:first-child{width:60%} .kal-vent .vent:last-child{width:80%}
+@media (max-width:350px){.kal{padding:0 2px 4px} .kal-topp h2{font-size:18px} .kal-d small{font-size:12px} .kal-tall label{font-size:15px} .kal-tall small{font-size:12px} .kal-m{gap:0} .kal-d.er-frem .kal-m img{width:19px} .kal-d .kal-m:has(i) img,.kal-d.er-frem .kal-m:has(i) img{width:13px}}
+.kal-neste{margin-top:22px;margin-bottom:0} .kal-neste h2{font-size:var(--t-h)} .kal-neste+.pad .hend{padding-top:0}
+.kal-neste~.pad .uv-sum{margin-top:16px}

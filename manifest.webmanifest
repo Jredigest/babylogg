@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Babylogg",
+  "short_name": "Babylogg",
+  "description": "Privat, lokal babylogg for mat, bleier, søvn og utvikling.",
+  "lang": "nb-NO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17124a",
+  "theme_color": "#17124a",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

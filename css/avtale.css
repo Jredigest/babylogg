@@ -1,0 +1,32 @@
+.avt{padding:2px 0 4px}
+.avt-slag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 0;margin:0 -6px 16px}
+.avt-valg{position:relative;display:grid;justify-items:center;gap:7px;padding:4px 0;border-radius:var(--r-m);font-size:var(--t-s);font-weight:550;line-height:1.25;cursor:pointer;transition:transform var(--t-press) var(--ease),color var(--t-press)}
+.avt-valg:active{transform:scale(.95)}
+.avt-valg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.avt-valg .ring{--ring:60px;transition:opacity var(--t-press)}
+.er-valgt .avt-valg:not(:has(:checked)){color:var(--ink-2)} .er-valgt .avt-valg:not(:has(:checked)) .ring{opacity:.5}
+.avt-valg:has(:checked) .ring{box-shadow:inset 0 0 0 3px var(--hue),inset 0 0 14px color-mix(in srgb,var(--hue) 34%,transparent)}
+.avt-hode{display:grid;grid-template-columns:50px minmax(0,1fr);gap:12px;align-items:center} .avt-hode .ring{--ring:50px} .avt-hode .felt{padding:0 14px}
+.avt-naar{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.avt-fl{position:relative;display:grid;align-content:start;min-height:102px;padding:13px 16px 11px;overflow:hidden;border-radius:var(--r-l);background:var(--s2);box-shadow:inset 0 1px 0 var(--edge)}
+.avt-fl:focus-within{box-shadow:inset 0 0 0 2px var(--sleep)}
+.avt-fl>span{display:flex;align-items:center;gap:7px;font-size:var(--t-s);font-weight:500;line-height:20px;color:var(--ink-2)} .avt-fl>span .ico{width:18px;height:18px;color:var(--sleep)}
+.avt-fl b{margin-top:3px;font-size:24px;line-height:34px;letter-spacing:-.015em;white-space:nowrap} .avt-fl b.num{font-size:30px;font-weight:580}
+.avt-fl small{font-size:var(--t-xs);line-height:18px;color:var(--ink-2)}
+.avt-kl.er-tom b{font-size:20px;font-weight:600;letter-spacing:-.01em;color:#d3cbff}
+.avt-fl input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:17px;cursor:pointer} .avt-fl input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+.avt-x{position:absolute;z-index:1;top:0;right:0;display:grid;place-items:center;width:52px;height:48px;color:var(--ink-2)} .avt-x .ico{width:22px;height:22px;padding:3px;border-radius:50%;background:rgba(238,234,255,.13);color:var(--ink)} .avt-x:active .ico{background:rgba(238,234,255,.3)}
+.avt-si .merk{margin-top:10px} .avt-si .merk span{flex:1} .avt-si .merk .lenke{margin:-10px -14px -10px 0}
+.avt-er:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px} .avt-er>span{flex:0 1 auto;min-width:86px;line-height:1.3;padding-left:2px;font-size:var(--t-s);color:var(--ink-2)} .avt-er .chip{flex:1 1 168px;min-height:52px;text-align:left} .avt-er .chip>span{justify-items:start;min-height:52px;padding:7px 18px;white-space:normal;line-height:1.25} .avt-er small{font-size:var(--t-xs)}
+.avt-felt{margin-top:12px} .avt textarea{font-family:inherit;font-weight:inherit;min-height:84px;resize:none}
+.avt-mer{display:flex;justify-content:center;gap:8px;margin-top:4px}
+.avt-inn{margin:18px 0 4px;background:var(--s2)}
+#id-kommer .card+.card{margin-top:12px}
+.row-main .avt-naa{color:var(--ink);font-weight:600}
+.avt-gjor{grid-column:3;display:flex;margin-top:10px} .avt-gjor .hend-tid{min-height:44px;padding:0 18px;border-radius:22px}
+.hj-pkt .avt-sted{color:var(--ink)}
+.avt-ny{min-height:56px;font-size:18px;margin-bottom:16px} .avt-ny .ico{width:22px;height:22px;margin-left:-6px}
+.avt-to{display:flex;align-items:center;margin:-14px -10px -14px 0} .avt-to .lenke{margin:0;padding:0 10px}
+@media (max-width:374px){.avt-valg .ring{--ring:54px} .avt-fl{padding:12px 13px 10px} .avt-fl b{font-size:21px} .avt-fl b.num{font-size:28px} .avt-kl.er-tom b{font-size:18px}}
+@media (max-width:350px){.avt-to .lenke:not(.hj-mer){display:none} .avt-valg{font-size:14px} .avt-fl b{font-size:19px} .avt-kl.er-tom b{font-size:16px} .avt-naar{gap:8px}}
+.avt-kontroll{grid-template-columns:44px minmax(0,1fr) auto;margin-bottom:14px;padding:8px 12px 8px 14px;background:var(--s2)} .avt-kontroll:active{background:var(--s3)} .avt-kontroll .row-main span{font-size:var(--t-s)}
