@@ -25,6 +25,12 @@ Rådene bygger på Helsedirektoratet, FHI og norske sykehus, og passer for frisk
 Ingen helsepersonell har lest gjennom teksten. Har legen, barsel eller helsestasjonen sagt noe annet, gjelder det.
 Er dere i tvil, ring 116 117. Ved fare for liv: 113.
 
+## Normalkurven for vekt
+
+Det lyse feltet bak vektkurven går fra 3- til 97-persentilen. Tallene er hentet fra [WHO Child Growth Standards](https://www.who.int/tools/child-growth-standards/standards/weight-for-age).
+For barn født før uke 37 er de fra [INTERGROWTH-21st](https://intergrowth21.com/tools-resources/postnatal-growth-preterm-infants) fram til uke 64. Rettighetene til tallene tilhører kildene.
+Feltet er bare til sammenligning. Det sier ikke om et barn er friskt.
+
 ## Når noe endres
 
 Appen er ren HTML, CSS og JavaScript, uten byggesteg. Endre navnet på `CACHE` i `sw.js` (`v1`, `v2` …) hver gang filene endres.

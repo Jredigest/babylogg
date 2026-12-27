@@ -284,29 +284,30 @@ function endre(r, feil = '') {
 }
 const LYD = (() => {
   const SR = 22050, N = SR * 24, XF = SR, TON = 60e3;
-  const LYDER = [['hvit', 'Hvit støy', 'Jevn, lys sus.'], ['rosa', 'Rosa støy', 'Mykere og dypere enn hvit støy.'], ['brun', 'Brun støy', 'Dyp og mørk sus, som en foss langt unna.'], ['sjjj', 'Sjjj', 'Et rolig sjjj omtrent hvert andre sekund.'], ['regn', 'Regn', 'Jevnt regn.']];
+  const LYDER = [['hvit', 'Hvit støy', 'Jevn, lys sus.'], ['rosa', 'Rosa støy', 'Mykere og dypere enn hvit støy.'], ['brun', 'Brun støy', 'Dyp og mørk sus, som en foss langt unna.'], ['hjerte', 'Hjerteslag', 'Rolige slag, omtrent ett i sekundet.'], ['regn', 'Regn', 'Jevnt regn.']];
   const NAVN = Object.fromEntries(LYDER.map(x => [x[0], x[1]])), OM = Object.fromEntries(LYDER.map(x => [x[0], x[2]]));
   const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const lp1 = fc => { const a = 1 - Math.exp(-2 * Math.PI * fc / SR); let y = 0; return x => y += a * (x - y); };
-  const hp1 = fc => { const l = lp1(fc); return x => x - l(x); };
   const bp = (f0, q) => { const w = 2 * Math.PI * f0 / SR, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return x => { const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; };
+  const hp1 = fc => { const l = lp1(fc); return x => x - l(x); };
   const pinkf = () => { let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; return w => { b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898; const p = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362; b6 = w * .115926; return p; }; };
   const run = (n, f, warm = 8192) => { const o = new Float32Array(n); for (let i = -warm; i < n; i++) { const v = f(i); if (i >= 0) o[i] = v; } return o; };
   const GEN = {
     hvit: r => n => run(n, () => r() * 2 - 1),
     rosa: r => n => { const p = pinkf(); return run(n, () => p(r() * 2 - 1)); },
     brun: r => n => { let b = 0; const h = hp1(18); return run(n, () => h(b = (b + .02 * (r() * 2 - 1)) / 1.02)); },
-    sjjj: r => n => { const f = bp(2800, .7), g = bp(1900, 1.4), l = lp1(6500), P = 2 * SR, A = Array.from({ length: Math.ceil(n / P) + 1 }, () => .88 + .12 * r()), fl = .12;
-      return run(n, i => { const x = r() * 2 - 1, v = l(f(x) + .35 * g(x)); if (i < 0) return 0; const k = Math.floor(i / P), p = (i - k * P) / SR, a = A[k];
-        const e = p < .35 ? fl + (a - fl) * .5 * (1 - Math.cos(Math.PI * p / .35)) : p < 1.25 ? a * (1 - .12 * (p - .35) / .9) : p < 1.65 ? fl + (a * .88 - fl) * .5 * (1 + Math.cos(Math.PI * (p - 1.25) / .4)) : fl; return v * e; }); },
+    hjerte: r => n => { const p = pinkf(), h = hp1(60), l = lp1(300), m = lp1(300), b = bp(450, .9), P = N / 25, q = Math.PI / 2 / XF, kl = (t, a) => t < 0 ? 0 : (t / a) ** 2 * Math.exp(2 - 2 * t / a);
+      const dunk = (t, f, a) => { const o = 2 * Math.PI * f * (t + .02 * (1 - Math.exp(-t / .035))); return kl(t, a) * Math.sin(o) + .9 * kl(t, .8 * a) * Math.sin(3 * o + 1) + kl(t, .65 * a) * Math.sin(5 * o + 2) + .5 * kl(t, .55 * a) * Math.sin(7 * o + 3); };
+      const slag = Float32Array.from({ length: P }, (_, i) => dunk(i / SR - .2, 56, .055) + .75 * dunk(i / SR - .5, 68, .042)), sus = Float32Array.from({ length: P }, (_, i) => 2 * (kl(i / SR - .19, .07) + .7 * kl(i / SR - .49, .055)));
+      return run(n, i => { const x = r() * 2 - 1, v = .2 * m(l(h(p(x)))) + b(x) * (i < 0 ? 0 : sus[i % P]); return v + (i < 0 ? 0 : slag[i % P] * (i < XF ? Math.sin(q * i) : i < N ? 1 : Math.cos(q * (i - N)))); }); },
     regn: r => n => { const p = pinkf(), h = hp1(300), l = lp1(5500), bed = run(n, () => l(h(p(r() * 2 - 1)))); let s = 0; for (let i = 0; i < n; i++) s += bed[i] * bed[i]; const k = 1 / Math.sqrt(s / n || 1);
       for (let i = 0; i < n; i++) { const t = i / SR; bed[i] *= k * (1 + .1 * Math.sin(2 * Math.PI * t / 6.7) + .06 * Math.sin(2 * Math.PI * t / 2.9 + 1)); }
       const nd = Math.round(140 * n / SR); for (let d = 0; d < nd; d++) { const s0 = Math.floor(r() * n), A = .35 + 2.4 * r() ** 5, tau = (.0008 + .003 * r()) * SR, len = Math.min(n - s0, Math.ceil(tau * 6)), ff = lp1(1500 + 5000 * r()); for (let j = 0; j < len; j++) bed[s0 + j] += A * ff(r() * 2 - 1) * Math.exp(-j / tau) * 3; }
       const nb = Math.round(7 * n / SR); for (let d = 0; d < nb; d++) { const s0 = Math.floor(r() * n), A = .25 + .5 * r(), f0 = 1400 + 2600 * r(), tau = (.004 + .006 * r()) * SR, len = Math.min(n - s0, Math.ceil(tau * 6)); let ph = 0; for (let j = 0; j < len; j++) { ph += 2 * Math.PI * f0 * (1 + .4 * j / len) / SR; bed[s0 + j] += A * Math.sin(ph) * Math.exp(-j / tau); } }
       const o = lp1(7000); for (let i = 0; i < n; i++) bed[i] = o(bed[i]); return bed; },
   };
-  const SEED = { hvit: 11, rosa: 23, brun: 37, sjjj: 41, regn: 53 };
-  const NIVA = { hvit: .104, rosa: .164, brun: .2, sjjj: .09, regn: .107 }, ferdig = {};
+  const SEED = { hvit: 11, rosa: 23, brun: 37, hjerte: 41, regn: 53 };
+  const NIVA = { hvit: .104, rosa: .164, brun: .2, hjerte: .105, regn: .107 }, ferdig = {};
   function lokke(n) {
     if (ferdig[n]) return ferdig[n]; const x = GEN[n](rng(SEED[n]))(N + XF), y = new Float32Array(N); for (let i = 0; i < N; i++) y[i] = x[i];
     for (let i = 0; i < XF; i++) { const a = Math.PI / 2 * i / XF; y[i] = x[i] * Math.sin(a) + x[N + i] * Math.cos(a); }
@@ -359,8 +360,8 @@ const LYD = (() => {
   au.addEventListener('ended', () => { if (spiller) stopp(hale ? 'timer' : 'selv'); });
   au.addEventListener('playing', ferdigByttet);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && spiller) { if (igjen() <= 0) stopp('timer'); else if (au.paused && !bytter) stopp('selv'); } });
-  const drope = (x, y, s) => `<img src="img/wet.webp" alt="" style="left:${x}%;top:${y}%;width:${s}px">`, sky = (n, x, y, w) => `<img src="img/${n}_night.webp" alt="" style="left:${x}%;top:${y}%;width:${w}%">`;
-  const BILDE = { hvit: '<i class="sv-mane"></i>', rosa: '<i class="sv-mane"></i>', brun: '<i class="sv-mane"></i>', sjjj: sky('cloud_a', 38, 2, 60) + sky('cloud_a', 2, 26, 74), regn: drope(29, 58, 13) + drope(46, 68, 13) + drope(63, 58, 13) + sky('cloud_b', 19, -6, 62) };
+  const drope = (x, y, s) => `<img src="img/wet.webp" alt="" style="left:${x}%;top:${y}%;width:${s}px">`, sky = (n, x, y, w) => `<img src="img/${n}.webp" alt="" style="left:${x}%;top:${y}%;width:${w}%">`;
+  const BILDE = { hvit: '<i class="sv-mane"></i>', rosa: '<i class="sv-mane"></i>', brun: '<i class="sv-mane"></i>', hjerte: sky('heart', 22, 14, 38) + sky('heart', 58, 44, 22), regn: drope(29, 58, 13) + drope(46, 68, 13) + drope(63, 58, 13) + sky('cloud_b_night', 19, -6, 62) };
   const kort = ([k, n]) => `<label class="sv-lydk" data-lyd="${k}"><input type="radio" name="sv-lyd" value="${k}"${k === valgt ? ' checked' : ''}><span class="sv-lydk-bilde" aria-hidden="true">${BILDE[k]}</span><b>${n}</b></label>`;
   const HTML = () => `<div class="sec" id="sv-lyd-h"><h2>Søvnlyder</h2></div><div class="sv-lyder" role="radiogroup" aria-label="Lyd">${LYDER.map(kort).join('')}</div>
     <section class="card sv-spiller" aria-label="Avspilling"><div class="sv-sp-topp"><button type="button" class="sv-spill" id="sv-spill"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38"/><circle class="sv-igjen" cx="40" cy="40" r="38" pathLength="100"/></svg><span></span></button><div><b id="sv-sp-navn"></b><p id="sv-sp-om"></p><p id="sv-sp-st" role="status"></p></div></div>

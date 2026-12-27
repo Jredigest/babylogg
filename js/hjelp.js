@@ -331,7 +331,7 @@ function tegnSok() {
 
  
 const TALLFELT = 'type="text" inputmode="numeric" autocomplete="off"';
-const FELT = [[['navn', 'Navn', 'type="text" autocomplete="off" maxlength="40" placeholder="Babyen vår"'], ['fodt', 'Født', 'type="datetime-local"'], ['fvekt', 'Fødselsvekt', TALLFELT, 'g'], ['termin', 'Termin', 'type="date"']],
+const FELT = [[['navn', 'Navn', 'type="text" autocomplete="off" maxlength="40" placeholder="Babyen vår"'], ['fodt', 'Født', 'type="datetime-local"'], ['fvekt', 'Fødselsvekt', TALLFELT, 'g'], ['termin', 'Termin', 'type="date"'], ['kjonn', 'Jente eller gutt', [['', 'Ikke valgt'], ['j', 'Jente'], ['g', 'Gutt']]]],
   [['hver', 'Timer mellom måltidene', 'type="text" inputmode="decimal" autocomplete="off"', 'timer'], ['start', 'Fast måltid klokken', 'type="time"'], ['mlm', 'Avtalt mengde per måltid', TALLFELT + ' placeholder="Valgfritt"', 'ml']],
   [['tlf', 'Telefon til barsel', 'type="tel" autocomplete="off"']]];
 const verdi = k => { const v = BL.I[k]; if (v == null) return ''; if (k === 'fodt') { const d = BL.D(v); return isNaN(d) ? '' : loc(d); } return typeof v === 'number' ? String(v).replace('.', ',') : String(v); };
@@ -351,7 +351,7 @@ async function lagreFelt(si) {
 }
 const navnene = () => { const n = {}; for (const r of [...BL.L, ...BL.W]) if (r.av) n[r.av] = (n[r.av] || 0) + 1; if (BL.hvem) n[BL.hvem] ??= 0; return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4); };
 const navnHTML = () => navnene().map(n => `<button type="button" class="chip${n === BL.hvem ? ' is-on' : ''}" data-navn="${esc(n)}" data-f="navn-${esc(n)}" aria-pressed="${n === BL.hvem}"><span>${esc(n)}</span></button>`).join('');
-const feltHTML = ([k, navn, attr, enhet]) => `<label class="hj-felt"><span>${navn}</span><input id="hj-s-${k}" data-k="${k}" ${attr}>${enhet ? `<i>${enhet}</i>` : ''}</label>`;
+const feltHTML = ([k, navn, attr, enhet]) => `<label class="hj-felt"><span>${navn}</span>${Array.isArray(attr) ? `<select id="hj-s-${k}" data-k="${k}">${attr.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>` : `<input id="hj-s-${k}" data-k="${k}" ${attr}>`}${enhet ? `<i>${enhet}</i>` : ''}</label>`;
 
  
 let del; async function lyttDeling() { return; }

@@ -42,8 +42,8 @@ const maalinger = naa => BL.L.filter(e => e.k === 'temp' && e.c != null && e.c !
 const f1 = n => Math.round(n * 10) / 10, tekstbit = (x, y, t, a = 'start') => `<text class="ko-ak" x="${f1(x)}" y="${f1(y)}" text-anchor="${a}">${esc(t)}</text>`, lengde = t => t.length * 6.9;
 function kurve(w, f, W) {
   if (!(W > 140) || w.length < 2 || BL.sod(w[0].d) === BL.sod(w.at(-1).d)) return '';
-  const h = 116, topp = 16, B = topp + h, x0 = 8, x1 = W - 54, a = w[0].d, z = w.at(-1).d, g = [...w.map(x => +x.g), ...(f ? [f] : [])], mn = Math.min(...g), mx = Math.max(...g), hoy = Math.max(200, (mx - mn) * 1.2), lo = (mn + mx - hoy) / 2;
-  const X = t => x0 + (t - a) / (z - a) * (x1 - x0), Y = v => B - (v - lo) / hoy * h, p = w.map(x => [X(x.d), Y(x.g), x]), Yf = f ? Math.round(Y(f)) + .5 : -99, steg = [50, 100, 200, 250, 500, 1000, 2000].find(s => hoy / s <= 3.6) || 5000; let o = '';
+  const h = 116, topp = 16, B = topp + h, x0 = 8, x1 = W - 54, a = w[0].d, z = w.at(-1).d, F = BL.normal.vekt(a, z), g = [...w.map(x => +x.g), ...(f ? [f] : []), ...F.flatMap(q => [q[1], q[2]])], mn = Math.min(...g), mx = Math.max(...g), hoy = Math.max(200, (mx - mn) * (F.length ? 1.08 : 1.2)), lo = (mn + mx - hoy) / 2;
+  const X = t => x0 + (t - a) / (z - a) * (x1 - x0), Y = v => B - (v - lo) / hoy * h, p = w.map(x => [X(x.d), Y(x.g), x]), Yf = f ? Math.round(Y(f)) + .5 : -99, steg = [50, 100, 200, 250, 500, 1000, 2000].find(s => hoy / s <= 3.6) || 5000; let o = F.length ? `<path class="uv-felt" d="${BL.normal.bane(F, X, Y)}"/>` : '';
   for (let v = Math.ceil(lo / steg) * steg; v < lo + hoy; v += steg) { const y = Math.round(Y(v)) + .5; if (Math.abs(y - Yf) >= 16) o += `<path class="ko-linje" d="M0 ${y}H${x1 + 8}"/>` + tekstbit(W, y + 4.5, no(v), 'end'); }
   if (f) {
     const t = `fødselsvekt ${no(f)}${NB}g`, l = lengde(t), ved = x => { const i = Math.min(p.length - 1, Math.max(1, p.findIndex(q => q[0] >= x))), [ax, ay] = p[i - 1], [bx, by] = p[i]; return bx > ax ? ay + (by - ay) * (x - ax) / (bx - ax) : by; }; let best = null;
@@ -67,7 +67,8 @@ function vektHTML(naa) {
   const { w, x, f, mot } = vekten(naa), raad = x && !x.birth ? BL.vektRad(x.g) : '', tall = g => `<p class="ko-stor" data-k="g"><b class="num">${no(g)}</b>${NB}g</p>`;
   if (!x || x.birth) return `${overskrift('vekt', 'Vekt')}<div class="ko-boks" data-k="b">${x || f ? `${tall(x ? x.g : f)}<p class="ko-naar" data-k="n">Fødselsvekt. Ingen veiing er ført ennå.</p>` : '<p class="ko-tom" data-k="n">Ikke ført</p>'}</div>${slutt}`;
   const liste = w.length > 2 ? `<details class="ko-fold" data-k="alle"${S.apne.veid ? ' open' : ''}><summary><span>Alle veiinger</span>${ikon('down')}</summary><ol>${[...w].reverse().map((e, i, l) => `<li><span>${esc(dag(e.d))}${e.birth ? ', fødselen' : ''}</span><b class="num">${no(e.g)}${NB}g</b><span>${l[i + 1] ? (e.g === l[i + 1].g ? '±0' : diff(e.g - l[i + 1].g)) + NB + 'g' : ''}</span></li>`).join('')}</ol></details>` : '';
-  return `${overskrift('vekt', 'Vekt')}<div class="ko-boks" data-k="b">${tall(x.g)}<p class="ko-naar" data-k="n">Veid ${esc(naarOrd(x.d))}</p><ul class="ko-mot" data-k="m">${mot.map(([a, b]) => `<li>${a ? `<b class="num">${esc(a)}</b> ` : ''}${esc(a ? b : stor(b))}</li>`).join('')}</ul>${raad ? raadHTML('', raad) : ''}${kurve(w, f, S.W)}${liste}</div>${slutt}`;
+  const graf = kurve(w, f, S.W);
+  return `${overskrift('vekt', 'Vekt')}<div class="ko-boks" data-k="b">${tall(x.g)}<p class="ko-naar" data-k="n">Veid ${esc(naarOrd(x.d))}</p><ul class="ko-mot" data-k="m">${mot.map(([a, b]) => `<li>${a ? `<b class="num">${esc(a)}</b> ` : ''}${esc(a ? b : stor(b))}</li>`).join('')}</ul>${raad ? raadHTML('', raad) : ''}${graf}${graf && BL.normal.vekt(w[0].d, w.at(-1).d, 4, true).length ? BL.normal.knapp() : ''}${liste}</div>${slutt}`;
 }
 function dognHTML(naa) {
   if (!klar()) return `${overskrift('dogn', 'Siste 24 timer')}<ul class="ko-boks ko-tall" data-k="l">${['bottle', 'wet'].map(b => `<li class="ko-r" data-k="${b}">${bilde(b)}<span>${VENT}</span><span class="ko-v">${VENT}</span></li>`).join('')}</ul>`;
@@ -215,7 +216,9 @@ function staa(gjor) {
   gjor(); if (a?.isConnected) { const d = a.getBoundingClientRect().top - y; if (Math.abs(d) > .5) ark.scrollTop += d; }
 }
 const DEL = { hvem: hvemHTML, vekt: vektHTML, dogn: dognHTML, temp: tempHTML, prove: proveHTML, etter: etterHTML };
+const merkApen = (d, s) => { s.apne[d.classList.contains('ko-bes') ? 'bes' : d.dataset.k === 'prover' ? 'prove' : 'veid'] = d.open; };
 function tegn() {
+  S?.el?.querySelectorAll('details').forEach(d => merkApen(d, S));
   if (!S) return; const naa = Date.now(), alt = klar(), hvorfor = alt || /^Henter/.test(BL.mangler || BL.status) ? '' : BL.mangler || BL.status, b = ark.contains(S.el) && S.$('[data-del=vekt]').clientWidth; if (b) S.W = b - 36;
   trygt('arket', () => staa(() => {
     const m = S.$('.ko-mangler'); m.hidden = !hvorfor; if (hvorfor && m.lastElementChild.textContent !== hvorfor) m.lastElementChild.textContent = hvorfor;
@@ -247,7 +250,7 @@ function aapne({ avtale = '', topp = 0, apne = {} } = {}) {
   el.addEventListener('focusin', e => { const id = felt(e.target); if (id) s.skriver = id; if (e.target.tagName === 'TEXTAREA') setTimeout(synlig, 80); });
   el.addEventListener('focusout', e => { const id = felt(e.target); if (!id) return; if (s.skriver === id) s.skriver = ''; if (K.svar[id]) lagre(id); else tegn(); });
   el.addEventListener('change', e => { if (e.target.dataset.ko === 'hak') { s.skriver = ''; kryss(idAv(e.target), e.target.checked); } });
-  el.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details')) s.apne[d.classList.contains('ko-bes') ? 'bes' : d.dataset.k === 'prover' ? 'prove' : 'veid'] = d.open; }, true);
+  el.addEventListener('toggle', e => { if (e.target.matches?.('details')) merkApen(e.target, s); }, true);
   el.addEventListener('submit', e => { e.preventDefault(); nyttSporsmal(); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === ny && !e.isComposing) { e.preventDefault(); nyttSporsmal(); } });
   el.addEventListener('click', e => {

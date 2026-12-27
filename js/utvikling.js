@@ -295,16 +295,17 @@ function vekt() {
     h = hodet(x.birth ? `Fødselsvekt, ${BL.dato(x.d)}` : stor('veid ' + naarOrd(x.d)), no(x.g), 'g', dl.length || w.length > 1 ? dl : null, erValgt('vekt', x));
   } else if (w.length) h = hodet('Ingen vekt i disse dagene', '–', '', []);
   sett(del('.uv-vhode'), h);
-  const naer = f && inne.some(e => e.g < f * .95);
+  const naer = f && inne.some(e => e.g < f * .95) && (S.til - S.fra < 11 * DAY || inne.at(-1).g < f);
   tegnKurve('vekt', w, x, {
-    v: e => e.g, tall: v => no(v), med: [...(f ? [f] : []), ...(naer ? [f * .9] : [])], luft: 30, steg: s => [50, 100, 200, 250, 500, 1000, 2000].find(n => s / n <= 3.6) || 5000,
+    v: e => e.g, tall: v => no(v), med: [...(f ? [f] : []), ...(naer ? [f * .9] : [])], luft: 30, steg: s => [50, 100, 200, 250, 500, 1000, 2000].find(n => s / n <= 4.4) || 5000, felt: BL.normal.vekt, trang: true,
     streker: [...(f ? [{ v: f, klasse: 'uv-fvekt', navn: `fødselsvekt ${no(f)}${NB}g` }] : []), ...(naer ? [{ v: f * .9, klasse: 'uv-grense', navn: '10 % under fødselsvekten' }] : [])],
     navn: 'Vekt, velg veiing', ingen: 'ingen veiing i disse dagene', si: x && `${no(x.g)} gram, ${x.birth ? 'fødselsvekt' : BL.dato(x.d, { weekday: 'long', day: 'numeric', month: 'long' })}`,
     tom: !veid.length && ['Ingen veiing er ført ennå', (W, gap) => tomKurve(W, gap, f, 'scale', 'Kurven starter ved første veiing', 'Vei babyen naken, på samme vekt og til omtrent samme tid.')]
   });
   if (B) return;
+  const harFelt = veid.length > 0 && BL.normal.vekt(S.fra, S.til, 4, true).length > 0, nk_ = del('.uv-pnokkel'); sett(nk_, harFelt ? BL.normal.knapp() : ''); nk_.hidden = !harFelt;
   const rd = siste && !siste.birth ? BL.vektRad(siste.g) : ''; sett(del('.uv-vraad'), rd ? raadHTML(rd) : '');
-  sett(del('.uv-vfot'), 'Litt nedgang de første dagene er vanlig. Etter hjemkomst er 100–200 g i uken typisk, og retningen over tid betyr mer enn én enkelt veiing.');
+  sett(del('.uv-vfot'), 'Litt nedgang de første dagene er vanlig. Etter hjemkomst er 100–200 g i uken typisk, og retningen over tid betyr mer enn én enkelt veiing.' + (harFelt && BL.normal.paa() ? ' ' + BL.normal.fot() : ''));
   sett(del('.uv-valt'), w.map(e => `${BL.dato(e.d)}: ${no(e.g)} gram${e.birth ? ', fødselsvekt' : ''}.`).join(' '));
   boksen(el, veid.length ? vektOrd(inne, f) : '');
 }
@@ -326,12 +327,13 @@ function temp() {
   sett(del('.uv-vhode'), h);
   const kald = inne.some(e => +e.c < TG.kald), feber = inne.some(e => +e.c >= 37.95);
   tegnKurve('temp', w, x, {
-    v: e => +e.c, tall: v => no(v, 1), med: [kald ? TG.kald : TG.lav, feber ? TG.feber : TG.hoy], luft: .15, steg: s => s <= 2.25 ? .5 : s <= 4.5 ? 1 : 2, ofte: true,
+    v: e => +e.c, tall: v => no(v, 1), med: [kald ? TG.kald : TG.lav, feber ? TG.feber : TG.hoy], luft: .15, felt: () => [[S.fra, TG.lav, TG.hoy], [S.til, TG.lav, TG.hoy]], steg: s => s <= 2.25 ? .5 : s <= 4.5 ? 1 : 2, ofte: true,
     streker: [{ v: TG.lav, navn: 'litt lavt', side: 0 }, { v: TG.hoy, navn: 'litt høyt', side: 1 }, kald && { v: TG.kald, navn: 'for kaldt', side: 0, alvor: true }, feber && { v: TG.feber, navn: 'feber', side: 1, alvor: true }].filter(Boolean).map(l => ({ ...l, klasse: 'uv-grense' + (l.alvor ? ' er-alvor' : ''), tall: true })),
     navn: 'Temperatur, velg måling', ingen: 'ingen målinger i disse dagene', si: x && `${gr(x.c)}, ${naarOrd(x.d, true)}`,
     tom: !w.length && ['Ingen temperatur er ført ennå', (W, gap) => tomKurve(W, gap, 0, 'thermo', mer ? 'Kurven starter ved neste måling' : 'Kurven starter ved første måling', 'Mål i rumpa.')]
   });
   if (B) return;
+  const nk_ = del('.uv-pnokkel'); sett(nk_, `<span><i class="uv-m uv-m--felt"></i>normalt, ${no(TG.lav, 1)}–${gr(TG.hoy)}</span>`); nk_.hidden = !w.length;
   const o = BL.live ? BL.tempOppf() : null, rd = o && (o.alvor || !o.gammel); sett(del('.uv-vraad'), rd ? raadHTML(o.raad, o.fortsatt && !o.alvor ? `<p><b>Fortsatt under ${gr(TG.lav)}</b></p>` : '', o.alvor || o.fortsatt ? '' : ' raad--mild', 'note') : '');
   const T = k => BLI.TIPS.find(t => t[0] === k) || [], fot = [T('varme')[4]?.find(t => t.startsWith('Under 36,5')), T('helse')[2] && `${T('helse')[2]} ${T('helse')[3]}.`].filter(Boolean).join(' '); sett(del('.uv-vfot'), rd ? '' : esc(fot)); del('.uv-vfot').hidden = rd || !w.length;
   sett(del('.uv-valt'), inne.slice(-60).map(e => `${stor(naarOrd(e.d, true))}: ${gr(e.c)}.`).join(' '));
@@ -366,26 +368,26 @@ function tegnKurve(slags, w, x, o) {
   const { fra, til } = S, nd = (til - fra) / DAY, x0 = gap, x1 = W - gap - HOYRE, t = 26, h = 168, b = t + h, X = d => x0 + (d - fra) / (til - fra) * (x1 - x0), inne = w.filter(inni), N = B ? p._navn : p._navn = {};
   const S2 = [false, true].map(a => w.filter(e => !!o.aapen?.(e) === a)).map((l, i) => { l = l.filter((e, j) => !j || e.d > l[j - 1].d); const a = l.filter(e => e.d < fra).length, z = l.filter(e => e.d < til).length; return { aapen: !!i, l: l.slice(Math.max(0, a - 2), z + 2), vis: z > a || a > 0 && z < l.length }; }).filter(q => q.vis);
   const kant = (l, d) => { const i = l.findIndex(e => e.d > d), a = l[i - 1], c = l[i]; return i > 0 ? [o.v(a) + (o.v(c) - o.v(a)) * (d - a.d) / (c.d - a.d)] : []; }, L0 = o.linje ? Math.max(fra, o.linje.fra) : 0, L1 = o.linje ? Math.min(til, o.linje.til) : 0, linje = L1 > L0 ? Array.from({ length: 49 }, (_, i) => { const d = L0 + (L1 - L0) * i / 48; return [d, o.linje.f(d)]; }) : [];
-  let alle = inne.map(o.v).concat(o.med, S2.flatMap(q => [...kant(q.l, fra), ...kant(q.l, til)]), linje.map(q => q[1])); if (!alle.length) alle = w.map(o.v);
-  let lo = Math.min(...alle), hi = Math.max(...alle); const luft = Math.max(o.luft, (hi - lo) * .14), vidde = hi - lo + 2 * luft; lo = jevn(id + 'lo', Math.max(lo - luft, Math.min(lo, 0)), vidde); hi = jevn(id + 'hi', hi + luft, vidde);
+  const F = o.felt ? o.felt(fra - (til - fra) * x0 / (x1 - x0), til) : []; let alle = inne.map(o.v).concat(o.med, F.flatMap(q => [q[1], q[2]]), S2.flatMap(q => [...kant(q.l, fra), ...kant(q.l, til)]), linje.map(q => q[1])); if (!alle.length) alle = w.map(o.v);
+  let lo = Math.min(...alle), hi = Math.max(...alle); const luft = Math.max(o.luft, (hi - lo) * (F.length && o.trang ? .05 : .14)), vidde = hi - lo + 2 * luft; lo = jevn(id + 'lo', Math.max(lo - luft, Math.min(lo, 0)), vidde); hi = jevn(id + 'hi', hi + luft, vidde);
   const Y = g => b - (g - lo) / (hi - lo) * h; for (const q of S2) { q.pk = q.l.map(e => [X(e.d), Y(o.v(e)), e]); q.k = q.pk.length > 1 ? kurve(q.pk) : null; }
   const pk = S2.flatMap(q => q.pk), naer = (s, m) => Math.min(60, ...S2.map(q => { if (!q.k || s < q.pk[0][0] - 8 || s > q.pk.at(-1)[0] + 8) return 60; const a = q.k.ved(s - 2) - m, c = q.k.ved(s + 2) - m; return a * c < 0 ? 0 : Math.min(Math.abs(a), Math.abs(c)); }));
-  let s = '';
+  let s = F.length ? `<path class="uv-felt" d="${BL.normal.bane(F, X, Y)}"/>` : '';
   if (o.lys) { const a = Math.max(x0, X(o.lys[0])), z = Math.min(x1, X(o.lys[1])), l = 'lysbehandling'; if (z - a > 2) s += `<rect class="uv-lysfelt" x="${f2(a)}" y="${t - 8}" width="${f2(z - a)}" height="${h + 22}" rx="6"/>` + (z - a > bredde(l) + 10 ? tekst((a + z) / 2, b + 8, l) : ''); }
   let st = o.steg(hi - lo); if ((hi - lo) / st > 8) st = 10 ** Math.floor(Math.log10(hi - lo));
   const str = o.streker.map(l => ({ ...l, y: Math.round(Y(l.v)) + .5 }));
   if (o.ofte && nd <= 8.5) for (const d of S.D) if (d.a > fra + H && d.a < til - H) { const m = Math.round(X(d.a)) + .5; s += `<path class="uv-linje" d="M${m} ${t}V${b + 14}"/>`; }
-  for (let v = Math.ceil(lo / st) * st; v < hi; v += st) { const y = Math.round(Y(v)) + .5; if (str.some(l => Math.abs(y - l.y) < 18)) continue; s += `<path class="uv-linje" d="M${x0} ${y}H${x1}"/>` + tekst(W - gap, y + 4.5, o.tall(v), '', 'end'); }
+  for (let v = Math.ceil(lo / st) * st; v < hi; v += st) { const y = Math.round(Y(v)) + .5; if (str.some(l => Math.abs(y - l.y) < 18)) { if (F.length && !str.some(l => l.tall)) s += tekst(W - gap, y + 4.5, o.tall(v), '', 'end'); continue; } s += `<path class="uv-linje" d="M${x0} ${y}H${x1}"/>` + tekst(W - gap, y + 4.5, o.tall(v), '', 'end'); }
   const av = inne.slice(1).map((e, i) => X(e.d) - X(inne[i].d)).sort((a, b) => a - b), tett = o.ofte && av.length > 5 ? av[av.length >> 1] : 99, r = tett < 5 ? 0 : Math.min(4.5, tett * .5);
   const K = S2.find(q => q.k), videre = pk.some(q => q[0] > x1 + 1); let kurver = '';
   s += `<defs><linearGradient id="uv-kant${id}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="${x1 + 16}"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${videre ? 0 : 1}"/></linearGradient><mask id="uv-kantm${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${b + 40}"><rect width="${W}" height="${b + 40}" fill="url(#uv-kant${id})"/></mask>`;
-  if (K) { const a = K.pk[0][0], e = K.pk.at(-1)[0], inn = o.ofte && a > x0 + 2, d = e - a, v = Math.min(0, a);
+  if (K && !F.length) { const a = K.pk[0][0], e = K.pk.at(-1)[0], inn = o.ofte && a > x0 + 2, d = e - a, v = Math.min(0, a);
     s += `<linearGradient id="uv-ton${id}" gradientUnits="userSpaceOnUse" x1="${f2(inn ? a : Math.max(a, e - 64))}" x2="${f2(e)}">${inn ? `<stop stop-color="#fff" stop-opacity="0"/><stop offset="${f2(Math.min(.3, 26 / d))}" stop-color="#fff"/><stop offset="${f2(Math.max(.4, 1 - 64 / d))}" stop-color="#fff"/>` : '<stop stop-color="#fff"/>'}<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="uv-tonm${id}" maskUnits="userSpaceOnUse" x="${f2(v)}" y="0" width="${f2(e - v)}" height="${b + 20}"><rect x="${f2(v)}" width="${f2(e - v)}" height="${b + 20}" fill="url(#uv-ton${id})"/></mask>`;
     kurver = `<path mask="url(#uv-tonm${id})" fill="url(#uv-flate)" d="${K.k.d}L${f2(e)} ${b + 14}L${f2(a)} ${b + 14}z"/>`; }
   s += '</defs>';
   const navn = (y, t, tatt = []) => { if (!N[t]) { const l = bredde(t) + 4; let best = null; for (const hogre of [1, 0]) for (const over of [1, 0]) { const a = hogre ? x1 - l : x0, m = over ? y - 9 : y + 11; let fri = 60; for (let s = a - 6; s <= a + l + 6; s += 4) fri = Math.min(fri, naer(s, m)); for (const q of tatt) fri = Math.min(fri, Math.abs(q - m)); if (!best || fri > best.fri + 6) best = { fri, a: hogre ? x1 : x0, dy: m - y, e: hogre ? 'end' : 'start' }; } N[t] = best; } return tekst(N[t].a, y + N[t].dy + 4.5, t, '', N[t].e); };
   const sone = (y, t, side) => { const m = side ? y - 9 : y + 11; if (!N[t]) { const l = bredde(t), fri = a => { if (pk.some(([px, py]) => px > a - 14 && px < a + l + 14 && Math.abs(py - m) < 16)) return false; for (let s = a - 8; s <= a + l + 8; s += 3) if (naer(s, m) < 13) return false; return true; }; N[t] = { a: [x1 - l, x0, ...Array.from({ length: Math.floor((x1 - x0 - l) / 12) }, (_, i) => x1 - l - 12 * (i + 1))].find(fri) }; } return N[t].a == null ? '' : tekst(N[t].a, m + 4.5, t, '', 'start'); };
-  str.forEach((l, i) => { s += `<path class="${l.klasse}" d="M${x0} ${l.y}H${x1}"/>`; if (l.tall && str.some((m, j) => j > i && Math.abs(m.y - l.y) < 16)) return; s += (l.tall ? tekst(W - gap, l.y + 4.5, o.tall(l.v), '', 'end') : '') + (l.side == null ? navn(l.y, l.navn, str.slice(0, i).map(m => m.y)) : sone(l.y, l.navn, l.side)); });
+  str.forEach((l, i) => { s += `<path class="${l.klasse}" d="M${x0} ${l.y}H${x1}"/>`; if (l.tall && str.some((m, j) => j > i && Math.abs(m.y - l.y) < 16)) return; s += (l.tall ? tekst(W - gap, l.y + 4.5, o.tall(l.v), '', 'end') : '') + (l.side == null ? navn(l.y, l.navn, str.filter(m => m !== l).map(m => m.y)) : sone(l.y, l.navn, l.side)); });
   if (linje.length) s += `<path class="uv-skjema" d="M${linje.map(q => `${f2(X(q[0]))} ${f2(Y(q[1]))}`).join('L')}"/>`;
   for (const q of S2) if (q.k) kurver += `<path class="uv-kurve${tett < 5 ? ' er-tett' : ''}${q.aapen && S2.length > 1 ? ' er-aapen' : ''}" d="${q.k.d}"/>`;
   if (kurver) s += `<g mask="url(#uv-kantm${id})">${kurver}</g>`;
