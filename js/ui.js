@@ -121,7 +121,7 @@ const former = {}, form = (k, f) => { former[k] = f; };
 function logg(k, rad) { const f = former[k]; if (!f) { toast('Dette skjemaet er ikke klart ennå.'); return; } try { f(rad); } catch (e) { console.error(e); toast('Noe gikk galt. Prøv igjen.'); } }
 function loggOver(k, rad) { overNeste = true; try { logg(k, rad); } finally { overNeste = false; } }
 const ring = () => logg('ring');
-const DYPT = { mat: 'mat', bleie: 'bleie', pump: 'pump', vekt: 'vekt', temp: 'temp', ring: 'ring', mer: 'mer', avtale: 'avtale', kontroll: 'kontroll', kopi: 'kopi' };
+const DYPT = { mat: 'mat', bleie: 'bleie', pump: 'pump', vekt: 'vekt', temp: 'temp', prove: 'prove', ring: 'ring', mer: 'mer', avtale: 'avtale', kontroll: 'kontroll', kopi: 'kopi' };
 function lenke() { const [h, k = ''] = location.hash.slice(1).split('-'); if (FANER.includes(h)) tab(h); else if (Object.hasOwn(DYPT, h)) logg(DYPT[h], h === 'bleie' && /^(v|a|va)$/.test(k) ? { valg: k } : /^\d{4}$/.test(k) ? { forslag: k } : undefined); if (h) try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
 addEventListener('hashchange', lenke);
 const fotTopp = el => { const f = el.querySelector('.fot:not([hidden])')?.getBoundingClientRect(), a = el.closest('.sheet')?.getBoundingClientRect(); return f && (!a || f.width > a.width * .6) ? f.top : Math.min(innerHeight, a ? a.bottom : innerHeight); };

@@ -1,6 +1,6 @@
 # Babylogg
 
-En norsk babylogg for mobilen: mat, bleier, søvn, pumping, vekt og temperatur, med kalender, rapport og råd.
+En norsk babylogg for mobilen: mat, bleier, søvn, pumping, vekt, temperatur og prøver, med kalender, rapport og råd.
 Den er en vanlig nettside som legges på hjemskjermen, og den virker uten nett.
 
 ## Kom i gang på iPhone
@@ -16,7 +16,7 @@ På Android: trykk på de tre prikkene i Chrome, så **Legg til på startskjerme
 
 - Ingenting av det dere fører, sendes til GitHub eller noen andre.
 - Hver telefon har sin egen logg. De to deles ikke av seg selv.
-- Slettes appen eller nettleserdataene, er loggen borte. Lagre derfor en kopi av og til: **Hjelp → Sikkerhetskopi → Lagre filen**.
+- Slettes appen eller nettleserdataene, er loggen borte. Lagre derfor en kopi av og til: **Informasjon → Sikkerhetskopi → Lagre filen**.
 - Kopien kan hentes inn igjen på samme sted, også på en ny telefon. Den inneholder opplysninger om barnet, så ikke del den.
 
 ## Om rådene

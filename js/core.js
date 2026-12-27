@@ -1,5 +1,5 @@
 (() => {
-const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.4.0';
+const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.1';
 const p2 = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const loc = d => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -7,13 +7,14 @@ const D = s => new Date(String(s).length === 10 ? s + 'T00:00' : s);
 const ms = s => typeof s === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s) ? +D(s.slice(0, 16)) : NaN;
 const hm = d => { d = new Date(d); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
 const num = s => { const n = parseFloat(String(s ?? '').replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : null; };
-const n1 = n => Number(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 });
-const no = (n, d = 0) => Number(n).toLocaleString('nb-NO', { maximumFractionDigits: d, minimumFractionDigits: d });
+const FORMAT = new Map(), format = (K, o) => { const n = K.name + JSON.stringify(o); let f = FORMAT.get(n); if (!f) FORMAT.set(n, f = new K('nb-NO', o)); return f; };
+const n1 = n => format(Intl.NumberFormat, { maximumFractionDigits: 1 }).format(Number(n));
+const no = (n, d = 0) => format(Intl.NumberFormat, { maximumFractionDigits: d, minimumFractionDigits: d }).format(Number(n));
 const dur = t => { const m = Math.max(0, Math.round(t / M)), h = Math.floor(m / 60); return h ? (m % 60 ? `${h} t ${m % 60} min` : `${h} t`) : `${m} min`; };
 const siden = t => { const d = Date.now() - t; if (d < 60e3) return 'nå nettopp'; if (d >= DAY) { const n = Math.floor(d / DAY); return n === 1 ? '1 dag siden' : n + ' dager siden'; } return (d >= 6 * H ? Math.floor(d / H) + ' t' : dur(d)) + ' siden'; };
 const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
 const dag0 = (n = 0, t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
-const dato = (t, o = { day: 'numeric', month: 'long' }) => new Date(t).toLocaleDateString('nb-NO', o);
+const dato = (t, o = { day: 'numeric', month: 'long' }) => { const d = new Date(t); return isNaN(d) ? 'Invalid Date' : format(Intl.DateTimeFormat, o).format(d); };
 const dagnavn = t => { const s = sod(t); return s === dag0() ? 'I dag' : s === dag0(-1) ? 'I går' : dato(t, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()); };
 const nar = t => { const s = sod(t); return s === dag0() ? 'kl. ' + hm(t) : s === dag0(-1) ? 'i går kl. ' + hm(t) : dato(t, { day: 'numeric', month: 'short' }) + ' kl. ' + hm(t); };
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -30,17 +31,34 @@ const OPT = {
 const nm = (k, v) => OPT[k]?.find(x => x[0] === v)?.[1] || '';
 const TYPE = {
   mat: { navn: 'Mat', bilde: 'bottle', farge: '--feed' }, bleie: { navn: 'Bleie', bilde: 'diaper', farge: '--wet' }, sovn: { navn: 'Søvn', bilde: 'sleep', farge: '--slp' }, pump: { navn: 'Pumping', bilde: 'pump', farge: '--pump' },
-  vekt: { navn: 'Vekt', bilde: 'scale', farge: '--health' }, temp: { navn: 'Temperatur', bilde: 'thermo', farge: '--health' }, hud: { navn: 'Hud mot hud', bilde: 'heart', farge: '--pump' }, dr: { navn: 'Dråper', bilde: 'dropper', farge: '--health' }, notat: { navn: 'Notat', bilde: 'note', farge: '--acc' },
+  vekt: { navn: 'Vekt', bilde: 'scale', farge: '--health' }, temp: { navn: 'Temperatur', bilde: 'thermo', farge: '--health' }, hud: { navn: 'Hud mot hud', bilde: 'heart', farge: '--pump' }, dr: { navn: 'Dråper', bilde: 'dropper', farge: '--health' }, prove: { navn: 'Prøve', bilde: 'prove', farge: '--health' }, notat: { navn: 'Notat', bilde: 'note', farge: '--acc' },
 };
+const PROVER = { bili: { navn: 'Bilirubin', enhet: 'µmol/l', des: 0, maks: 800 }, sukker: { navn: 'Blodsukker', enhet: 'mmol/l', des: 1, maks: 40 }, crp: { navn: 'CRP', enhet: 'mg/l', des: 0, maks: 600 }, hb: { navn: 'Hemoglobin', enhet: 'g/dl', des: 1, maks: 30 } };
+const MAATE = { blod: 'blodprøve', hud: 'målt på huden' };
+const erProve = e => e?.k === 'prove' && e.v != null && e.v !== '' && isFinite(+e.v) && isFinite(ms(e.t));
+const proveOrd = e => { const p = PROVER[e.hva], navn = p?.navn || String(e.navn || '').trim() || 'Prøve', enhet = p ? p.enhet : String(e.enhet || '').trim(), v = +e.v; return { slag: p ? e.hva : 'annet:' + navn.toLowerCase(), navn, enhet, tall: (isFinite(v) ? no(v, p ? p.des : Number.isInteger(v) ? 0 : Math.min(3, (String(v).split('.')[1] || '').length)) : '?') + (enhet ? ' ' + enhet : ''), maate: e.hva === 'bili' ? MAATE[e.maate] || '' : '' }; };
+const proveliste = slag => [...L, ...eldreProver].filter(e => erProve(e) && (!slag || proveOrd(e).slag === slag)).map(e => ({ ...e, d: ms(e.t), v: +e.v })).sort((a, b) => a.d - b.d);
+function proveserier(til = Date.now() + M) {
+  const S = new Map(), sk = BL.papir?.skjema?.(), serie = (o, hva) => { if (!S.has(o.slag)) S.set(o.slag, { slag: o.slag, navn: o.navn, enhet: o.enhet, des: PROVER[hva]?.des ?? 0, rader: [], linje: null, lys: null }); return S.get(o.slag); }, uten = o => o.enhet ? o.tall.slice(0, -o.enhet.length - 1) : o.tall;
+  for (const r of sk?.rader || []) { const o = proveOrd({ hva: 'bili', ...r }), s = serie(o, 'bili'); s.rader.push({ id: 'skjema:' + r.maate + r.d, d: r.d, v: r.v, maate: r.maate, skjema: true, tall: 'ca. ' + o.tall, kort: 'ca. ' + uten(o) }); }
+  for (const e of proveliste()) {
+    const o = proveOrd(e), s = serie(o, e.hva), r = { id: e.id, d: e.d, v: e.v, maate: e.hva === 'bili' ? e.maate || '' : '', skjema: false, tall: o.tall, kort: uten(o) };
+    if (!PROVER[e.hva]) s.des = Math.max(s.des, Math.min(3, (String(e.v).split('.')[1] || '').length));
+    const i = e.hva === 'bili' ? s.rader.findIndex(x => x.skjema && x.v === r.v && x.maate === (r.maate || 'blod') && Math.floor(x.d / M) === Math.floor(r.d / M)) : -1;
+    if (i < 0) s.rader.push(r); else s.rader[i] = { ...r, arket: true };
+  }
+  const b = S.get('bili'); if (b && sk) { b.linje = sk.linje; b.lys = sk.lys; }
+  return [...S.values()].filter(s => (s.rader = s.rader.filter(r => r.d <= til).sort((x, y) => x.d - y.d)).length).sort((x, y) => (y.slag === 'bili') - (x.slag === 'bili') || y.rader.at(-1).d - x.rader.at(-1).d);
+}
 const bilde = e => e.g != null ? 'scale' : e.k === 'mat' ? (e.mate === 'bryst' ? 'milk' : e.mate === 'kopp' ? 'cup' : 'bottle') : e.k === 'bleie' ? (e.v && e.a ? 'both' : e.v ? 'wet' : e.a ? 'poo' : 'diaper') : TYPE[e.k]?.bilde || 'note';
 const farge = e => e.k === 'bleie' && e.a && !e.v ? '--poo' : TYPE[e.g != null ? 'vekt' : e.k]?.farge || '--acc';
 const antall = e => e?.k === 'bleie' && Number.isInteger(e.n) && e.n > 1 ? Math.min(e.n, 9) : 1;
 const bleieNavn = e => { const n = antall(e); return n > 1 ? `${n} ${e.v ? 'våte bleier' : e.a ? 'bleier' : 'tørre bleier'}${e.a ? ' med bæsj' : ''}` : e.v && e.a ? 'Våt og bæsj' : e.v ? 'Våt bleie' : e.a ? 'Bæsj' : 'Tørr bleie'; };
-let db = null, L = [], W = [], A = [], Q = [], T = [], P = [], I = {}, live = false, harI = false;
+let db = null, L = [], eldreProver = [], W = [], A = [], Q = [], T = [], P = [], I = {}, live = false, harI = false;
 const say = (m, undo) => { if (BL.ui?.toast) BL.ui.toast(m, undo); };
 let hvem = ''; try { hvem = localStorage.getItem('bl-hvem') || ''; } catch {}
 const setHvem = n => { hvem = String(n || '').trim().slice(0, 20); try { localStorage.setItem('bl-hvem', hvem); } catch {} fire('render'); };
-const finn = key => { const [c, id] = String(key).split('/'); return (c === 'vekt' ? W : c === 'avtaler' ? A : c === 'sporsmal' ? Q : c === 'tips' ? T : c === 'papirer' ? P : L).find(e => e.id === id); };
+const finn = key => { const [c, id] = String(key).split('/'); return (c === 'vekt' ? W : c === 'avtaler' ? A : c === 'sporsmal' ? Q : c === 'tips' ? T : c === 'papirer' ? P : L).find(e => e.id === id) || (c === 'log' ? eldreProver.find(e => e.id === id) : undefined); };
 const fast = x => JSON.stringify(x ?? null, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, v[n]])) : v), lik = (a, b) => fast(a) === fast(b);
 const HENTER = 'Henter loggen …', UTEN = 'Lokal lagring er ikke tilgjengelig i denne nettleseren.', VENTLINJE = 'Vent til loggen er hentet.', LESER = 'Denne loggen lagres lokalt på denne telefonen.';
 let eier = null, kan = null;
@@ -115,18 +133,19 @@ const sagt = (u, m) => u === 'ko' ? 'Ikke lagret ennå. Telefonen prøver igjen 
 const angre = (gjor, feil = 'Ikke angret. Raden står fortsatt i loggen.') => { const f = async () => { if (!await gjor()) say(feil, f); }; return f; };
 async function add(o, melding, col = 'log', sti) { const p = sti || col + '/' + nid(), r = medPlan({ ...o }); if (hvem && !r.av) r.av = hvem; const u = await put(p, r); if (!u) return null; say(sagt(u, melding || `${line(r)}, kl. ${String(r.t).slice(11, 16)}`), angre(() => put(p, null, { taus: true }))); return p; }
 const medPlan = r => { if (r.pl === undefined && r.k === 'mat' && r.mate !== 'bryst' && r.ml > 0 && I.mlm > 0) r.pl = +I.mlm; if (r.pl == null) delete r.pl; return r; };
-const SAMMEN = [['mate', 'ml', 'inn', 'mm', 'min', 'mv', 'mh'], ['v', 'a', 'farge', 'n'], ['svar', 'svt']];
+const SAMMEN = [['mate', 'ml', 'inn', 'mm', 'min', 'mv', 'mh'], ['v', 'a', 'farge', 'n'], ['svar', 'svt']], SAMMENPROVE = [['hva', 'v', 'maate', 'navn', 'enhet']];
+const grupper = (felt, ...r) => { const S = r.some(x => x?.k === 'prove') ? SAMMENPROVE : SAMMEN; return [...S, ...felt.filter(f => !S.flat().includes(f)).map(f => [f])]; };
 const delt = r => erAvtale(r) ? (({ t, ...x }) => ({ ...x, _d: String(t || '').slice(0, 10), _k: String(t || '').slice(11, 16) }))(r) : r;
 const samlet = r => r && '_d' in r ? (({ _d, _k, ...x }) => ({ ...x, t: _d + (_k ? 'T' + _k : '') }))(r) : r;
 function flettRad(gml, naa, o) { return samlet(flettDelt(delt(gml), delt(naa), delt(o))); }
 function flettDelt(gml, naa, o) {
   const r = { ...naa }, felt = [...new Set([...Object.keys(gml), ...Object.keys(o)])];
-  for (const g of [...SAMMEN, ...felt.filter(f => !SAMMEN.flat().includes(f)).map(f => [f])]) if (g.some(f => !lik(gml[f], o[f]))) for (const f of g) if (o[f] === undefined) delete r[f]; else r[f] = o[f];
+  for (const g of grupper(felt, gml, o)) if (g.some(f => !lik(gml[f], o[f]))) for (const f of g) if (o[f] === undefined) delete r[f]; else r[f] = o[f];
   return r;
 }
 function forlik(g0, er0, d0) {
   const g = delt(g0), er = delt(er0), d = delt(d0);
-  const felt = [...new Set([...Object.keys(g), ...Object.keys(er), ...Object.keys(d)])], grupper = [...SAMMEN, ...felt.filter(f => !SAMMEN.flat().includes(f)).map(f => [f])], ulik = (a, b, x) => x.some(f => !lik(a[f], b[f])), mine = grupper.filter(x => ulik(g, d, x));
+  const felt = [...new Set([...Object.keys(g), ...Object.keys(er), ...Object.keys(d)])], ulik = (a, b, x) => x.some(f => !lik(a[f], b[f])), mine = grupper(felt, g, d).filter(x => ulik(g, d, x));
   return mine.every(x => !ulik(er, d, x)) ? er0 : mine.some(x => ulik(g, er, x)) ? null : samlet(flettDelt(g, er, d));
 }
 async function endre(key, o, melding = 'Endringen er lagret.', gml) {
@@ -210,6 +229,7 @@ function line(e) {
   else if (e.k === 'pump') s = `Pumpet ${n1(e.ml)} ml`;
   else if (e.k === 'dr') s = e.hva === 'jern' ? 'Jern gitt' : 'D-vitamin gitt';
   else if (e.k === 'temp') s = `Temperatur ${no(e.c, 1)} °C`;
+  else if (e.k === 'prove') { const p = proveOrd(e); s = `${p.navn} ${p.tall}${p.maate ? ', ' + p.maate : ''}`; }
   else if (e.k === 'sovn') { const f = ms(e.slutt); s = isFinite(f) ? `Sov ${hm(ms(e.t))}–${hm(f)}, ${dur(f - ms(e.t))}` : `Sovnet ${hm(ms(e.t))}`; if (STEDI[e.sted]) s += ', ' + STEDI[e.sted]; if (e.vekket) s += ', vekket til mat'; if (e.trott) s += ', vanskelig å vekke'; }
   else if (e.k === 'hud') { const f = ms(e.slutt); s = isFinite(f) ? `Hud mot hud ${hm(ms(e.t))}–${hm(f)}, ${dur(f - ms(e.t))}` : `Hud mot hud fra ${hm(ms(e.t))}`; }
   else s = 'Notat';
@@ -223,6 +243,7 @@ function kort(e) {
   else if (e.k === 'pump') b.push(`${n1(e.ml)} ml`), u.push('Pumpet');
   else if (e.k === 'dr') b.push(e.hva === 'jern' ? 'Jern' : 'D-vitamin'), u.push('Dråper gitt');
   else if (e.k === 'temp') b.push(`${no(e.c, 1)} °C`), u.push('Temperatur');
+  else if (e.k === 'prove') { const p = proveOrd(e); b.push(p.tall); u.push(p.navn, p.maate); }
   else if (e.k === 'sovn' || e.k === 'hud') { const f = ms(e.slutt); b.push(isFinite(f) ? dur(f - ms(e.t)) : e.k === 'hud' ? 'Pågår' : 'Sover'); u.push(e.k === 'hud' ? 'Hud mot hud' : 'Søvn'); if (isFinite(f)) u.push(`til ${hm(f)}`); if (STEDI[e.sted]) u.push(STEDI[e.sted]); }
   else b.push('Notat');
   if (e.txt) u.push(e.txt); if (e.venter) u.unshift('Ikke lagret ennå');
@@ -301,25 +322,27 @@ function oppsummering() {
   for (let i = 0; i < 7; i++) { const a = dag0(-i), z = dag0(1 - i), r = sum(a - 1, z - 1), s = sovn.total(a, Math.min(z, Date.now())), hh = hud.total(a, Math.min(z, Date.now())); if (r.m + r.v + r.a + r.p || s) o.push(`${dato(a, { day: 'numeric', month: 'short' })}: måltider ${r.m} (${no(r.ml)} ml${r.mm && r.me ? `, ${pct(r)} % morsmelk` : ''}${r.br ? `, ${r.br} ved bryst` : ''}), våte bleier ${r.v}, avføring ${r.a}${r.p ? `, pumpet ${no(r.p)} ml` : ''}${s ? `, søvn ${dur(s)}` : ''}${hh ? `, hud mot hud ${dur(hh)}` : ''}`); }
   if (W.length) { o.push('', 'Vekt:'); for (const e of wts().slice(-8)) o.push(`${dato(e.d, { day: 'numeric', month: 'short' })}: ${no(e.g)} g${e.birth ? ' (fødsel)' : ''}`); }
   const Te = L.filter(e => e.k === 'temp').slice(0, 6); if (Te.length) { o.push('', 'Temperatur:'); for (const e of Te) o.push(`${String(e.t).replace('T', ' ')}: ${no(e.c, 1)} °C`); }
+  const Pr = proveliste().slice(-8); if (Pr.length) { o.push('', 'Prøver:'); for (const e of Pr) o.push(`${String(e.t).replace('T', ' ')}: ${line({ ...e, txt: '', venter: false })}`); }
   const q = Q.filter(e => !e.ok); if (q.length) { o.push('', 'Spørsmål:'); for (const e of q) o.push('– ' + e.txt + (e.svar ? ' Svar: ' + e.svar : '')); }
   return o.join('\n');
 }
 const HOT = {}, hot = (navn, get, set) => { HOT[navn] = { get, set }; if (hotData && hotData[navn] !== undefined) { const d = hotData[navn]; delete hotData[navn]; try { set(d); } catch (x) { console.error(x); } } };
 let hotData = null;
-const BL = { VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, giDraper, oppsummering, hot, setHvem,
+const BL = { PROVER, MAATE, proveOrd, prover: proveliste, proveserier, VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, giDraper, oppsummering, hot, setHvem,
   get L() { return L; }, get W() { return W; }, get A() { return A; }, get Q() { return Q; }, get T() { return T; }, get P() { return P; }, get I() { return I; }, get live() { return live; }, get db() { return db; }, get status() { return status; }, get mangler() { return live ? '' : basis || HENTER; }, get fraDag() { return fraDag; }, get hvem() { return hvem; }, get eier() { return eier; }, get kanLagre() { return kan; }, get venter() { return KO.size; } };
 for (const k of Object.keys(BL)) { const d = Object.getOwnPropertyDescriptor(BL, k); if ('value' in d) d.writable = false; d.configurable = false; Object.defineProperty(BL, k, d); }
 window.BL = BL;
 let dagen = loc(new Date()).slice(0, 10);
 const tikk = () => { const d = loc(new Date()).slice(0, 10); if (d !== dagen) { dagen = d; fire('render'); } fire('tick'); koProv(); };
 setInterval(tikk, 20000);
-globalThis.document?.addEventListener('visibilitychange', () => { if (!document.hidden) { tikk(); if (kan === false) tilgang(); } });
+globalThis.document?.addEventListener('visibilitychange', () => { if (!document.hidden) { FORMAT.clear(); tikk(); if (kan === false) tilgang(); } });
 globalThis.addEventListener?.('online', () => { nett = true; meld(); koProv(); }); globalThis.addEventListener?.('offline', () => { nett = false; meld(); });
 globalThis.addEventListener?.('claude:export', e => e.detail?.setRows?.('#tidslinje', alle().map(x => ({ Tid: String(x.t).replace('T', ' '), Hva: line(x), Hvem: x.av || '' }))));
-const V = []; let Wr = [], Ar = [], Qr = [], fraDag = 0, bunn = '';
+const V = []; let Wr = [], Ar = [], Qr = [], Pr = [], fraDag = 0, bunn = '';
 function flett() {
-  const l = new Map(), w = new Map(Wr.map(r => [r.id, r])), av = new Map(Ar.map(r => [r.id, r])), q = new Map(Qr.map(r => [r.id, r])), nyest = (a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0; for (const v of V) for (const r of v.rader) l.set(r.id, r);
-  for (const [p, x] of KO) { const [c, id] = p.split('/'), m = c === 'vekt' ? w : c === 'avtaler' ? av : c === 'sporsmal' ? q : l; if (x.d) m.set(id, { ...x.d, id, venter: true }); else m.delete(id); }
+  const l = new Map(), p0 = new Map(Pr.map(r => [r.id, r])), w = new Map(Wr.map(r => [r.id, r])), av = new Map(Ar.map(r => [r.id, r])), q = new Map(Qr.map(r => [r.id, r])), nyest = (a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0; for (const v of V) for (const r of v.rader) l.set(r.id, r);
+  for (const [p, x] of KO) { const [c, id] = p.split('/'), m = c === 'vekt' ? w : c === 'avtaler' ? av : c === 'sporsmal' ? q : l; if (x.d) m.set(id, { ...x.d, id, venter: true }); else m.delete(id); if (m === l) p0.delete(id); }
+  eldreProver = [...p0.values()].filter(e => !l.has(e.id));
   L = [...l.values()].filter(e => e.t).sort(nyest); W = [...w.values()].filter(e => e.t && e.g).sort(nyest); A = [...av.values()].filter(e => e.t).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.id < b.id ? -1 : 1);
   Q = [...q.values()].filter(e => String(e.txt ?? '').trim()).sort((a, b) => { const x = String(a.t || '~'), y = String(b.t || '~'); return x < y ? -1 : x > y ? 1 : 0; });
 }
@@ -362,6 +385,7 @@ async function start(d) {
   lytt(db.collection('avtaler').orderBy('t', 'desc').limit(500), s => { Ar = rows(s); flett(); ok(s, 'a'); fire('render'); }, er);
   lytt(db.collection('sporsmal').orderBy('t').limit(500), s => { Qr = rows(s); flett(); ok(s, 'q'); fire('render'); }, er);
   lytt(db.collection('tips').orderBy('t', 'desc').limit(300), s => { T = rows(s).filter(t => t.txt); fire('render'); }, () => {});
+  lytt(db.collection('log').where('k', '==', 'prove').orderBy('t', 'desc').limit(300), s => { Pr = rows(s); flett(); fire('render'); }, () => {});
   lytt(db.collection('papirer').limit(50), s => { P = rows(s); fire('render'); }, () => {});
   lytt(db.doc('innstillinger/barn'), s => { I = { ...(s.data() || {}) }; ok(s, 'i'); fire('render'); }, er);
 }

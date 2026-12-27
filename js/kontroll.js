@@ -79,6 +79,13 @@ function tempHTML(naa) {
   const l = maalinger(naa), o = BL.tempOppf(naa);
   return `${overskrift('temp', 'Temperatur')}${o ? raadHTML(`${grader(o.c)}, ${naarOrd(o.t)}`, o.raad, !o.alvor) : ''}${l.length ? `<ul class="ko-boks ko-tall ko-temp" data-k="l">${l.map(e => `<li class="ko-t" data-k="${esc(e.id)}"><span>${esc(stor(naarOrd(ms(e.t))))}</span><b class="num">${esc(grader(e.c))}</b></li>`).join('')}</ul>` : '<div class="ko-boks" data-k="l"><p class="ko-tom">Ikke ført</p></div>'}${slutt}`;
 }
+const sisteProver = naa => BL.proveserier(naa + M), en = (s, r, fast) => [naarOrd(r.d, fast), BL.MAATE[r.maate]].filter(Boolean).join(', ');
+function proveHTML(naa) {
+  const slutt = knapp('prove', 'Før prøve'); if (!klar()) return `${overskrift('prove', 'Prøver')}<div class="ko-boks" data-k="l">${VENT}</div>${slutt}`;
+  const l = sisteProver(naa), mer = l.filter(s => s.rader.length > 1);
+  const alle = mer.length ? `<li class="ko-flere" data-k="alle"><details class="ko-fold" data-k="prover"${S.apne.prove ? ' open' : ''}><summary><span>Alle målinger</span>${ikon('down')}</summary>${mer.map(s => `<p class="ko-pnavn">${esc([s.navn, s.enhet].filter(Boolean).join(', '))}</p><ol class="ko-prover">${[...s.rader].reverse().map(r => `<li><span>${esc(stor(en(s, r)))}</span><b class="num">${esc(r.kort)}</b></li>`).join('')}</ol>`).join('')}</details></li>` : '';
+  return `${overskrift('prove', 'Prøver')}${l.length ? `<ul class="ko-boks ko-tall ko-temp" data-k="l">${l.map(s => { const r = s.rader.at(-1); return `<li class="ko-t" data-k="${esc(r.id)}"><span>${esc(s.navn)}, ${esc(en(s, r))}</span><b class="num">${esc(r.tall)}</b></li>`; }).join('')}${alle}</ul>` : '<div class="ko-boks" data-k="l"><p class="ko-tom">Ikke ført</p></div>'}${slutt}`;
+}
 function etterHTML() {
   const rad = (gjor, b, t, u = '') => `<li data-k="${b}"><button type="button" class="ko-valg" ${gjor}>${bilde(b)}<span><b>${t}</b>${u ? `<span>${u}</span>` : ''}</span>${ikon(b === 'note' ? 'copy' : 'next')}</button></li>`;
   return `${overskrift('etter', 'Etterpå')}<ul class="ko-boks ko-etter" data-k="l">${rad('data-logg="avtale"', 'calendar', 'Ny avtale')}${rad('data-ko="mlm"', 'bottle', 'Endre avtalt mengde per måltid', !klar() ? '' : +BL.I.mlm > 0 ? `Nå ${esc(ml(+BL.I.mlm))}` : 'Ikke satt')}${rad('data-ko="rapport"', 'chart', 'Åpne rapporten')}${rad('data-ko="kopier"', 'note', 'Kopier oppsummeringen')}</ul>`;
@@ -194,6 +201,7 @@ function tekst(naa = Date.now()) {
   o.push('', 'Vekt'); if (!x || x.birth) o.push(...[x || f ? `Fødselsvekt ${no(x ? x.g : f)} g` : '', 'Ingen veiing er ført'].filter(Boolean)); else o.push(`${no(x.g)} g, veid ${naarOrd(x.d, true)}`, ...mot.map(([p, q]) => p ? `${p} ${q}` : stor(q)));
   o.push('', `Siste 24 timer, fra ${naarOrd(naa - 24 * BL.H, true)}`, ...linjer(naa, true).map(l => `${l.n}: ${[l.v || 'ikke ført', ...l.u.map(u => Array.isArray(u) ? u[1] : u)].join(', ')}`));
   o.push('', 'Temperatur', ...(T.length ? T.map(e => `${grader(e.c)}, ${naarOrd(ms(e.t), true)}`) : ['Ikke ført']));
+  const P = sisteProver(naa); if (P.length) o.push('', 'Prøver', ...P.flatMap(s => s.rader.slice(-5).reverse().map(r => `${s.navn} ${r.tall}, ${en(s, r, true)}`)));
   const L = BL.Q.filter(q => !S?.plass.get(q.id)?.bes || naa - ms(q.svt) < DAY); if (L.length) o.push('', 'Spørsmål og svar', ...L.flatMap(q => { const s = rens(K.svar[q.id] ? K.svar[q.id].txt : q.svar); return [String(q.txt).trim(), s ? 'Svar: ' + s : q.ok ? 'Krysset av, uten svar' : 'Ikke besvart']; }));
   return o.join('\n');
 }
@@ -206,7 +214,7 @@ function staa(gjor) {
   if (!ark.contains(S.el)) return gjor(); const f = document.activeElement, topp = S.$('.sheet-top').getBoundingClientRect().bottom, a = S.skriver && S.el.contains(f) ? f : ark.scrollTop > 0 ? [...S.el.querySelectorAll('.ko [data-k],.ko-sp,.ko-ny')].find(x => x.getBoundingClientRect().top >= topp - 2) : null, y = a?.getBoundingClientRect().top;
   gjor(); if (a?.isConnected) { const d = a.getBoundingClientRect().top - y; if (Math.abs(d) > .5) ark.scrollTop += d; }
 }
-const DEL = { hvem: hvemHTML, vekt: vektHTML, dogn: dognHTML, temp: tempHTML, etter: etterHTML };
+const DEL = { hvem: hvemHTML, vekt: vektHTML, dogn: dognHTML, temp: tempHTML, prove: proveHTML, etter: etterHTML };
 function tegn() {
   if (!S) return; const naa = Date.now(), alt = klar(), hvorfor = alt || /^Henter/.test(BL.mangler || BL.status) ? '' : BL.mangler || BL.status, b = ark.contains(S.el) && S.$('[data-del=vekt]').clientWidth; if (b) S.W = b - 36;
   trygt('arket', () => staa(() => {
@@ -229,7 +237,7 @@ function slipp() { const id = S?.skriver; if (id) { S.skriver = ''; lagre(id); }
 function aapne({ avtale = '', topp = 0, apne = {} } = {}) {
   const s = { avt: String(avtale || ''), plass: new Map(), rader: new Map(), skriver: '', apne: { ...apne }, topp: +topp || 0, W: 0, slutt: [] };
   const el = s.el = ui.sheet({ id: 'kontroll', title: 'Kontroll', klasse: 'ko-ark', onClose: () => lukket(s), body: `<div class="sheet-body ko" data-over><p class="merk ko-mangler" role="status" hidden>${ikon('info')}<span></span></p>
-    <div class="ko-hvem" data-del="hvem"></div>${['vekt', 'dogn', 'temp'].map(k => `<section class="ko-del" data-del="${k}" aria-labelledby="ko-t-${k}"></section>`).join('')}
+    <div class="ko-hvem" data-del="hvem"></div>${['vekt', 'dogn', 'temp', 'prove'].map(k => `<section class="ko-del" data-del="${k}" aria-labelledby="ko-t-${k}"></section>`).join('')}
     <section class="ko-del" aria-labelledby="ko-t-spor"><h3 id="ko-t-spor">Spørsmål</h3><p class="ko-ingen"></p><ul class="ko-apne" hidden></ul><form class="ko-ny" novalidate><div class="ko-voks"><textarea id="ko-ny" rows="1" maxlength="300" enterkeyhint="done" aria-label="Nytt spørsmål" placeholder="Nytt spørsmål"></textarea></div><button class="ko-pluss" aria-label="Legg til spørsmålet">${ikon('plus')}</button></form>
       <details class="ko-fold ko-bes" hidden><summary><span></span>${ikon('down')}</summary><ul class="ko-besvarte"></ul></details></section>
     <section class="ko-del" data-del="etter" aria-labelledby="ko-t-etter"></section></div>` });
@@ -239,7 +247,7 @@ function aapne({ avtale = '', topp = 0, apne = {} } = {}) {
   el.addEventListener('focusin', e => { const id = felt(e.target); if (id) s.skriver = id; if (e.target.tagName === 'TEXTAREA') setTimeout(synlig, 80); });
   el.addEventListener('focusout', e => { const id = felt(e.target); if (!id) return; if (s.skriver === id) s.skriver = ''; if (K.svar[id]) lagre(id); else tegn(); });
   el.addEventListener('change', e => { if (e.target.dataset.ko === 'hak') { s.skriver = ''; kryss(idAv(e.target), e.target.checked); } });
-  el.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details')) s.apne[d.classList.contains('ko-bes') ? 'bes' : 'veid'] = d.open; }, true);
+  el.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details')) s.apne[d.classList.contains('ko-bes') ? 'bes' : d.dataset.k === 'prover' ? 'prove' : 'veid'] = d.open; }, true);
   el.addEventListener('submit', e => { e.preventDefault(); nyttSporsmal(); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === ny && !e.isComposing) { e.preventDefault(); nyttSporsmal(); } });
   el.addEventListener('click', e => {

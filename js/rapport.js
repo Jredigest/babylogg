@@ -60,6 +60,11 @@ function siste24() {
   return r.m || bl || s ? { a, b: naa, m: r.m, ml: r.ml, br: r.br, bl, v: r.v, a_: r.a, s } : null;
 }
 const svar = q => String(q.svar ?? '').trim();
+function proven(a, b) {
+  const x = e => ({ d: e.d, tall: e.tall, kort: e.kort, maate: BL.MAATE[e.maate] || '', skjema: e.skjema });
+  return BL.proveserier(snart()).flatMap(({ slag, navn, enhet, rader: l }) => { const inne = l.filter(e => e.d >= a && e.d < b); if (!inne.length) return []; const s = inne.pop(), f = l[l.indexOf(s) - 1]; return [{ slag, navn, enhet, ...x(s), foer: f ? x(f) : null, andre: inne.reverse().map(x) }]; });
+}
+const CA = 'ca.: lest av skjemaet fra sykehuset', harCa = P => P.some(p => p.skjema || (p.andre.length ? p.andre.some(e => e.skjema) : p.foer?.skjema));
 const unike = l => l.sort((x, y) => x - y).filter((t, i) => !i || t - l[i - 1] > 10 * M);
 function data(del, t = Date.now()) {
   rader(idag()); const [a, b] = periode(del, t), nu = idag(), naa = a <= nu && nu < b, z = Math.min(b, Date.now()), D = dagene(a, b), R = D.flatMap(d => d.rader), eldst = [...R].sort((x, y) => x.t < y.t ? -1 : x.t > y.t ? 1 : 0), so = biter(sovn().l, a, z), akt = naa ? BL.sovn.aktiv() : null, T = eldst.filter(e => e.k === 'temp' && isFinite(+e.c) && e.c !== null && e.c !== '');
@@ -73,7 +78,7 @@ function data(del, t = Date.now()) {
     pump: { ml: summen(D, 'p'), ganger: summen(D, 'pn'), dager: fort(D, 'p').length, n: teller(D, 'p').length, snitt: snitt(D, 'p'), gSnitt: snitt(D, 'p', 'pn') },
     hud: { s: summen(D, 'hud'), dager: fort(D, 'hud').length, n: teller(D, 'hud').length, snitt: snitt(D, 'hud'), sov: hudSov(a, z) },
     temp: { n: T.length, sist: T.length ? +T.at(-1).c : null, sistT: T.length ? ms(T.at(-1).t) : null, min: T.length ? Math.min(...T.map(e => +e.c)) : null, maks: T.length ? Math.max(...T.map(e => +e.c)) : null },
-    vekt: vekten(del, a, b), dr, notater: alle.filter(e => String(e.txt || '').trim()).sort((x, y) => ms(y.t) - ms(x.t)).map(e => ({ key: e.key, t: ms(e.t), txt: String(e.txt).trim(), e })),
+    prover: proven(a, b), vekt: vekten(del, a, b), dr, notater: alle.filter(e => String(e.txt || '').trim()).sort((x, y) => ms(y.t) - ms(x.t)).map(e => ({ key: e.key, t: ms(e.t), txt: String(e.txt).trim(), e })),
     hendelser: BL.hendelser().filter(h => h.k !== 'ut' && h.fra < b && h.til >= a), neste: kommer.find(h => h.avt) || kommer[0] || null, spm: BL.Q.filter(q => { const i = [q.t, svar(q) && q.svt].some(x => ms(x) >= a && ms(x) < b); return naa ? !q.ok || i : i; }), ...(s24 ? { siste24: s24 } : {}) };
 }
 const LANG = { weekday: 'long', day: 'numeric', month: 'long' }, stor = s => s.charAt(0).toUpperCase() + s.slice(1), nb = s => String(s).replace(/ /g, NB), rund = n => Math.round(n * 10) / 10;
@@ -111,7 +116,7 @@ const hudOrd = h => h.sov ? `${dur(h.sov)} ${h.s ? 'til ' : ''}mens babyen sov` 
 const drOrd = (r, d) => r.del === 'dag' ? d.gitt ? 'gitt' : 'ikke ført' : d.gitt ? `ført ${d.gitt} av ${d.av} ${d.av === 1 ? 'dag' : 'dager'}` : 'ikke ført';
 const kl = (t, dag) => (dag ? '' : dagOrd(t) + ' ') + 'kl. ' + BL.hm(t);
 const grader = c => no(c, 1) + NB + '°C', tempOrd = (t, dag) => t.n === 1 ? ['målt ' + kl(t.sistT, dag)] : ['sist ' + kl(t.sistT, dag), `${t.n} målinger, ${t.min === t.maks ? 'alle like' : `${no(t.min, 1)}\u2060–\u2060${grader(t.maks)}`}`];
-function hvaOrd(e, fag) { const k = BL.kort({ ...e, txt: '', venter: false }), u = k.u.split(' · '); return e.k === 'notat' ? 'notat' : e.g != null ? 'vekt, ' + k.b : e.k === 'mat' ? k.b === 'Bryst' ? 'bryst' : `${k.b}, ${u[0].toLowerCase()}` : e.k === 'bleie' ? BL.bleieNavn(e).toLowerCase().replace('bæsj', fag ? 'avføring' : 'bæsj') : e.k === 'dr' ? k.b : `${u[0].toLowerCase()}, ${e.k === 'temp' ? k.b : k.b.toLowerCase()}`; }
+function hvaOrd(e, fag) { const k = BL.kort({ ...e, txt: '', venter: false }), u = k.u.split(' · '); return e.k === 'prove' ? `${u[0]}, ${k.b}` : e.k === 'notat' ? 'notat' : e.g != null ? 'vekt, ' + k.b : e.k === 'mat' ? k.b === 'Bryst' ? 'bryst' : `${k.b}, ${u[0].toLowerCase()}` : e.k === 'bleie' ? BL.bleieNavn(e).toLowerCase().replace('bæsj', fag ? 'avføring' : 'bæsj') : e.k === 'dr' ? k.b : `${u[0].toLowerCase()}, ${e.k === 'temp' ? k.b : k.b.toLowerCase()}`; }
 const hendOrd = h => `${h.til > h.fra ? kortSpenn(h.fra, h.til) : dm(h.fra)}${h.kl ? ' kl. ' + h.kl : ''}: ${h.t}${h.avt?.sted ? ', ' + h.avt.sted : ''}${h.ok ? ' (ferdig)' : !h.avt && ['hs', 'vx', 'sy'].includes(h.k) ? ' (tid ikke avtalt)' : ''}`;
 function dagTall(d, fag) {
   const T = d.rader.find(e => e.k === 'temp' && isFinite(+e.c) && e.c != null && e.c !== ''), f = fag && d.farger.length ? ` (${fargeOrd(d.farger, d.a_).replace(/[()]/g, '').replace('annen', 'annen farge')})` : '';
@@ -148,6 +153,8 @@ function tekst(del, t = Date.now()) {
   if (s.s || s.uslutt) linje('Søvn', s.s ? h(s, s.s, dur) : [], s.paagaar ? 'sover nå, siden kl. ' + BL.hm(s.paagaar) : '', sovnOrd(s), glemtOrd(r, true));
   if (r.pump.ganger) linje('Pumping', h(r.pump, r.pump.ml, ml), pumpOrd(r.pump));
   if (r.temp.n) linje('Temperatur', grader(r.temp.sist), [(r.temp.n === 1 ? 'målt ' : 'sist ') + `${dm(r.temp.sistT)} kl. ${BL.hm(r.temp.sistT)}`, r.temp.n === 1 ? '' : `${r.temp.n} målinger${r.temp.min === r.temp.maks ? '' : ` fra ${no(r.temp.min, 1)} til ${grader(r.temp.maks)}`}`]);
+  for (const p of r.prover) { linje(p.navn, p.tall, [p.maate, `${dm(p.d)} kl. ${BL.hm(p.d)}`].filter(Boolean).join(' '), !p.andre.length && p.foer ? `forrige ${p.foer.tall}${p.foer.maate ? ' ' + p.foer.maate : ''} ${dm(p.foer.d)} kl. ${BL.hm(p.foer.d)}` : ''); o.push(...p.andre.map(e => `– ${dm(e.d)} kl. ${BL.hm(e.d)}: ${[e.tall, e.maate].filter(Boolean).join(', ')}`)); }
+  if (harCa(r.prover)) o.push(CA);
   if (r.hud.s || r.hud.sov) linje('Hud mot hud', r.hud.s ? h(r.hud, r.hud.s, dur) : [], hudOrd(r.hud));
   for (const d of r.dr) linje(d.navn, drOrd(r, d));
   if (!r.noe) o.push(`Ingenting er ført ${DENNE[del]}.`);
@@ -206,13 +213,19 @@ function sovnrute(r) {
   const s = r.sovn, [v, , g] = hoved(r, s, s.s), mer = [s.vekket ? `vekket til mat ${ganger(s.vekket)}` : '', s.trott.length ? `vanskelig å vekke ${s.trott.length > 1 ? ganger(s.trott.length) + ', sist ' : ''}${kl(s.trott.at(-1), r.del === 'dag')}` : ''], glemt = s.uslutt ? `<p class="merk" data-k="glemt">${ikon('info')}<span>${esc(stor(glemtOrd(r).replace('ikke regnet med', 'ikke med')))}.</span><button type="button" class="lenke" data-rad="log/${esc(sovn().glemt.findLast(x => x.s === s.glemt.at(-1))?.id || '')}">Sett slutt</button></p>` : '', lengst = s.ganger > 1 ? 'lengste ' + dur(s.lengst) : '';
   return rute('sovn', 'Søvn', 'sleep', '--sleep', s.s ? tidstall(v) + sub(s.snitt != null ? perDogn(g) : r.del === 'dag' ? '' : g, s.paagaar ? `sover siden ${BL.hm(s.paagaar)}` : '', lengst, mer) : intet + sub(mer)) + glemt;
 }
+function andre(r, x) {
+  if (!x.andre.length) return '';
+  const ul = l => `<ul class="rp-prover" role="list">${l.map(e => `<li><span>${esc(kl(e.d, r.del === 'dag'))}</span><span>${esc(e.maate)}</span><b class="num">${esc(e.kort)}</b></li>`).join('')}</ul>`, mer = x.andre.slice(4), k = 'mer-' + x.slag;
+  return ul(x.andre.slice(0, 4)) + (mer.length ? `<details class="rp-alle" data-k="${esc(k)}"${rot.querySelector(`details[data-k="${CSS.escape(k)}"]`)?.open ? ' open' : ''}><summary><span>Alle ${x.andre.length + 1} målinger</span>${ikon('down')}</summary>${ul(mer)}</details>` : '');
+}
 function ruter(r) {
   const l = [], p = r.pump, t = r.temp, h = r.hud;
   if (p.ganger) { const [v, etter, g] = hoved(r, p, p.ml); l.push(['pump', 'Pumping', 'pump', '--pump', tall(no(Math.round(v)), 'ml') + sub(p.snitt != null ? perDogn(g) : r.del === 'dag' ? '' : g, pumpOrd(p).replace(' per døgn', ''))]); }
   if (t.n) l.push(['temp', 'Temperatur', 'thermo', '--health', tall(no(t.sist, 1), '°C') + sub(tempOrd(t, r.del === 'dag'))]);
   if (h.s || h.sov) { const [v, , g] = hoved(r, h, h.s); l.push(['hud', 'Hud mot hud', 'heart', '--pump', h.s ? tidstall(v) + sub(h.snitt != null ? perDogn(g) : r.del === 'dag' ? '' : g, hudOrd(h)) : tidstall(h.sov) + sub('mens babyen sov')]); }
   if (r.dr.length) l.push(['dr', 'Dråper', 'dropper', '--health', `<div class="rp-drene">${r.dr.map(d => `<p class="rp-tall rp-dr"><span>${esc(d.navn)}${r.del !== 'dag' && d.gitt ? ' ført' : ''}</span>${r.del === 'dag' || !d.gitt ? `<b class="er-ord${d.gitt ? '' : ' er-ikke'}">${d.gitt ? 'Gitt' : 'Ikke ført'}</b>` : `<b class="num">${d.gitt}</b> av ${d.av} ${d.av === 1 ? 'dag' : 'dager'}`}</p>`).join('')}</div>`]);
-  const v = vektrute(r), veid = r.vekt?.i; return `<div class="rp-ruter" data-k="ruter">${veid ? v : ''}${matrute(r)}${bleierute(r)}${sovnrute(r)}${l.map((x, i) => rute(...x, l.length % 2 && i === l.length - 1 && (x[0] === 'dr' && r.dr.length > 1 || 'rad'))).join('')}${veid ? '' : v}</div>`;
+  const nar = x => kl(x.d, r.del === 'dag'), prover = r.prover.length ? rute('prove', 'Prøver', 'prove', '--health', `<div class="rp-drene">${r.prover.map(x => `<div${x.andre.length ? ' class="rp-flere"' : ''} data-k="${esc(x.slag)}"><p class="rp-tall rp-dr"><span>${esc(x.navn)}</span><b class="num">${esc(x.tall)}</b></p>${sub([nar(x), x.maate].filter(Boolean).join(', '), !x.andre.length && x.foer ? `forrige ${x.foer.tall}, ${[dagOrd(x.foer.d) + ' kl. ' + BL.hm(x.foer.d), x.foer.maate].filter(Boolean).join(', ')}` : '')}${andre(r, x)}</div>`).join('')}</div>${harCa(r.prover) ? `<p class="rp-sub rp-ca">${CA}</p>` : ''}`, true) : '';
+  const v = vektrute(r), veid = r.vekt?.i; return `<div class="rp-ruter" data-k="ruter">${veid ? v : ''}${matrute(r)}${bleierute(r)}${sovnrute(r)}${l.map((x, i) => rute(...x, l.length % 2 && i === l.length - 1 && (x[0] === 'dr' && r.dr.length > 1 || 'rad'))).join('')}${prover}${veid ? '' : v}</div>`;
 }
 function dognet(r) {
   const U = BL.dogn1, d = r.dager[0], W = Math.floor(rot.clientWidth - 2 * (parseFloat(getComputedStyle(rot).getPropertyValue('--gap')) || 20)); if (!U || !d || !r.noe || W < 200) return '';

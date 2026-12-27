@@ -63,6 +63,7 @@ ui.form('mat', rad => {
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('tall')) { e.preventDefault(); e.target.blur(); } });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const { side } = b.dataset;
     if (side) { trykk(side); autoTid(); malBryst(); }
+    if (b.dataset.sett) settMin(b.dataset.k, +b.dataset.sett);
     if ('pl' in b.dataset) planFelt(); if ('utenPl' in b.dataset) { settPlan(null); planFelt(false); }
     if ('notat' in b.dataset) notat(true, true); if ('null' in b.dataset) nullstill(); if ('lagre' in b.dataset) lagre(b); if ('slett' in b.dataset) slett(b); });
 });
@@ -90,7 +91,7 @@ function tett() { const a = el.closest('.sheet'); if (!a) return; a.classList.re
 function kropp() {
   const k = $('#mat-kropp'); $('.seg').style.setProperty('--i', MATE.findIndex(m => m[0] === S.mate));
   if (S.mate === 'bryst') {
-    const side = (s, n) => `<div class="side-k">${S.key ? `<div class="side"><b class="num" id="u-${s}"></b><span>${n}</span></div>` : `<button type="button" class="side" data-side="${s}"><b class="num" id="u-${s}"></b><span>${n}</span><i id="i-${s}"></i></button>`}${steg(s, n + ', minutter', 1, '1 minutt mindre', '1 minutt mer')}</div>`;
+    const side = (s, n) => `<div class="side-k">${S.key ? `<div class="side"><b class="num" id="u-${s}"></b><span>${n}</span></div>` : `<button type="button" class="side" data-side="${s}"><b class="num" id="u-${s}"></b><span>${n}</span><i id="i-${s}"></i></button>`}<div class="min-valg" role="group" aria-label="${n}, velg tid">${[5, 10, 15, 20].map(m => `<button type="button" class="num" data-sett="${m}" data-k="${s}" aria-pressed="false" aria-label="${n}, ${m} minutter">${m}${NB}min</button>`).join('')}</div>${steg(s, n + ', minutter', 1, '1 minutt mindre', '1 minutt mer')}</div>`;
     k.innerHTML = `<div class="am" aria-hidden="true"><img src="img/bryst_v.webp" alt=""><img src="img/bryst_h.webp" alt=""></div><div class="sides">${side('v', 'Venstre')}${side('h', 'Høyre')}</div><p class="sides-sum"><span id="u-sum"></span>${S.key ? '' : '<button type="button" class="lenke" data-null>Nullstill</button>'}</p>`; malBryst(); tett(); return;
   }
   k.innerHTML = `<div class="mix"><div class="mix-pic">${flaske()}</div><div class="mix-ctl">
@@ -151,11 +152,24 @@ function minutt(k, d) {
   }
   malBryst();
 }
+const erValgt = (k, m) => S.key ? S[k] === m : ur?.side !== k && Math.floor(sek(k)) === m * 60;
+function settMin(k, m) {
+  const til = erValgt(k, m) ? 0 : m;
+  if (S.key) { S[k] = til; S.min = 0; S.rort = true; }
+  else {
+    const g = ur, v = { v: sek('v'), h: sek('h') }, maalt = g && v[k] >= 60 && (g.side === k || v[k] % 60 >= 1) ? v[k] : 0, side = g?.side === k ? null : g?.side || null; v[k] = til * 60;
+    if (side || v.v || v.h) settUr({ ...v, side, tikk: Date.now(), t0: ur?.t0 || Date.now() }); else { settUr(null); autoTid(); }
+    if (maalt) ui.toast(`${k === 'v' ? 'Venstre' : 'Høyre'}: ${til ? til + ' min' : 'null'} i stedet for ${klokke(maalt)}.`, () => { const n = { v: sek('v'), h: sek('h') }; n[k] = g[k] + (g.side === k ? (Date.now() - g.tikk) / 1000 : 0); settUr({ ...n, side: ur?.side || (g.side === k ? k : null), tikk: Date.now(), t0: g.t0 }); if (apen() && S.mate === 'bryst') { autoTid(); malBryst(); } });
+  }
+  malBryst();
+}
 const hodet = () => !S.key && ur?.side || (min('h') > min('v') ? 'h' : 'v');
 function malBryst() {
   if (!$('#u-v')) return;
   for (const k of ['v', 'h']) {
-    const pa = !S.key && ur?.side === k, u = $('#u-' + k), s = u.closest('.side'); u.textContent = S.key ? BL.n1(S[k]) + NB + 'min' : klokke(sek(k)); u.classList.toggle('er-lang', u.textContent.length > 6); s.classList.toggle('is-on', pa);
+    const pa = !S.key && ur?.side === k, u = $('#u-' + k), s = u.closest('.side'); u.textContent = S.key ? BL.n1(S[k]) + NB + 'min' : klokke(sek(k)); u.classList.toggle('er-lang', u.textContent.length > 6); u.classList.toggle('er-lengst', u.textContent.length > 7);
+    s.classList.toggle('is-on', pa);
+    el.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.setAttribute('aria-pressed', erValgt(k, +b.dataset.sett)));
     if (!S.key) { s.setAttribute('aria-pressed', pa); const i = $('#i-' + k), n = pa ? 'pause' : 'play'; if (i.dataset.g !== n) { i.dataset.g = n; i.innerHTML = ui.ikon(n); } }
   }
   $('.am').classList.toggle('er-h', hodet() === 'h');

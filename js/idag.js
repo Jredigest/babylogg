@@ -79,8 +79,8 @@ function sovnFlis() {
   if (a) return glemt(a) ? f({ navn: 'Søvn', sub: 'sjekk tiden', si: `Søvn. Babyen står som sovende siden ${BL.nar(a.s)}, i over 12 timer. Trykk for å rette tiden` }) : f({ paa: 1, navn: 'Sover', sub: kort(a.s), si: `Sover, ${lenge(a.s, 'sovnet nettopp')}. Trykk når babyen våkner` });
   return vaken ? f({ navn: 'Våken', sub: kort(le), si: `Våken, ${lenge(le, 'våknet nettopp')}. Trykk når babyen sovner` }) : f({ navn: 'Søvn', bryt: 1, sub: le == null ? 'ingen ennå' : le < BL.dag0() ? 'ikke ført i dag' : `sist ${BL.hm(le)}`, si: 'Søvn. Trykk når babyen sovner' });
 }
-const RUTER = [['bleie', 'Bleie', 'diaper', 'diaper'], ['sovn', 'Søvn', 'sleep', 'sleep'], ['pump', 'Pumping', 'pump', 'pump'], ['mer', 'Mer', 'thermo', 'health', 'alle valgene'], ...['vekt', 'temp', 'hud', 'dr', 'notat'].map(k => [k, BL.TYPE[k].navn, BL.TYPE[k].bilde, BL.TYPE[k].farge.slice(2)])];
-const LAGER = 'bl-id-ruter', VANLIGE = RUTER.map(r => r[0]), KORTE = { temp: 'temp.', vekt: 'vekt', dr: 'dråper', notat: 'notat', hud: 'hud' }; let ruter = ui.lestRekke(LAGER, VANLIGE, true);
+const RUTER = [['bleie', 'Bleie', 'diaper', 'diaper'], ['sovn', 'Søvn', 'sleep', 'sleep'], ['pump', 'Pumping', 'pump', 'pump'], ['mer', 'Mer', 'thermo', 'health', 'alle valgene'], ...['vekt', 'temp', 'hud', 'dr', 'notat', 'prove'].map(k => [k, BL.TYPE[k].navn, BL.TYPE[k].bilde, BL.TYPE[k].farge.slice(2)])];
+const LAGER = 'bl-id-ruter', VANLIGE = RUTER.map(r => r[0]), KORTE = { temp: 'temp.', vekt: 'vekt', dr: 'dråper', notat: 'notat', hud: 'hud', prove: 'prøve' }; let ruter = ui.lestRekke(LAGER, VANLIGE, true);
 ui.form('ruter', () => ui.rekke({ id: 'ruter', title: 'Knappene på I dag', hint: 'De fire øverste vises på I dag. Dra opp det du vil ha der. Gjelder bare på denne telefonen.', rader: RUTER, rekke: ruter, vanlig: VANLIGE, med: 4, lagre: l => { ruter = l; ui.husRekke(LAGER, l, VANLIGE); trygt('fliser', fliserHTML); } }));
 function fliserHTML() {
   const vist = ruter.slice(0, 4), d = !BL.live ? { v: 0, a: 0 } : er24() ? BL.dogn() : BL.iDag(), h = BL.hud.aktiv(), aldri = 'ingen ennå', for_ = t => kort(t) === 'nå' ? 'sist nå nettopp' : `sist for ${kort(t)} siden`;
@@ -90,7 +90,7 @@ function fliserHTML() {
   const F = {
     bleie() { const b = siste('bleie'); return flis({ gjor: 'data-logg="bleie"', bilde: 'diaper', farge: '--diaper', navn: 'Bleie', sub: b ? kort(b) : aldri, si: b ? `Bleie, ${for_(b)}, ${d.v} ${d.v === 1 ? 'våt' : 'våte'} og ${d.a} med bæsj ${er24() ? 'siste 24 timer' : 'i dag'}. Loggfør` : 'Loggfør bleie' }); },
     sovn: sovnFlis, hud: () => h ? hud('data-logg="hud"') : en('hud'),
-    mer() { if (h && !vist.includes('hud')) return hud('data-logg="mer"'); const ute = Object.keys(KORTE).filter(k => !vist.includes(k)); return flis({ gjor: 'data-logg="mer"', bilde: BL.TYPE[ute[0]].bilde, farge: '--health', navn: 'Mer', sub: ute.slice(0, 2).reverse().map(k => KORTE[k]).join(', '), si: 'Mer: vekt, temperatur, dråper, hud mot hud og notat' }); },
+    mer() { if (h && !vist.includes('hud')) return hud('data-logg="mer"'); const ute = Object.keys(KORTE).filter(k => !vist.includes(k)); return flis({ gjor: 'data-logg="mer"', bilde: BL.TYPE[ute[0]].bilde, farge: '--health', navn: 'Mer', sub: ute.slice(0, 2).reverse().map(k => KORTE[k]).join(', '), si: 'Mer: vekt, temperatur, dråper, hud mot hud, notat og prøve' }); },
     vekt() { const e = BL.live && BL.W[0], g = e && `${nb(BL.no(e.g))}${NB}g`; return en('vekt', { sub: g || aldri, si: g ? `Vekt, sist ${g}, ${nb(BL.nar(BL.ms(e.t)))}. Loggfør` : 'Loggfør vekt' }); },
     temp() { const e = BL.L.find(x => x.k === 'temp'); return en('temp', e ? { si: `Temperatur, ${for_(BL.ms(e.t))}, ${nb(BL.no(e.c, 1))}${NB}°C. Loggfør` } : {}); },
   };

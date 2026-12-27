@@ -89,6 +89,7 @@ ui.form('mer', rad => {
     const a = BL[k].aktiv(), b = s.$(`[data-valg=${k}]`), t = a ? BL.dur(Date.now() - a.s) : ''; b.classList.toggle('is-live', !!a); b.querySelector('.tile-sub').textContent = nb(t);
     if (a) b.setAttribute('aria-label', `${TYPE[k].navn}, ${sier}, ${t}`); else b.removeAttribute('aria-label'); } };
   vis(s, 'Loggfør', `<div class="tiles lg-ni" style="--n:3">${VALG.map(k => `<button type="button" class="tile" data-valg="${k}" style="--hue:var(${TYPE[k].farge})"><span class="ring">${ui.bilde(TYPE[k].bilde)}</span><span class="tile-name">${TYPE[k].navn}</span><span class="tile-sub"></span></button>`).join('')}</div>
+    <button type="button" class="card row row--card avt-inn" data-valg="prove" style="--hue:var(${TYPE.prove.farge})"><span class="ring ring--s">${ui.bilde(TYPE.prove.bilde)}</span><span class="row-main"><b>Prøve</b><span>Bilirubin, blodsukker, CRP</span></span>${ikon('next', 'row-go')}</button>
     <button type="button" class="card row row--card avt-inn" data-valg="avtale" style="--hue:var(--milk)"><span class="ring ring--s">${ui.bilde('calendar')}</span><span class="row-main"><b>Avtale</b><span>Helsestasjon, besøk, øyeblikk</span></span>${ikon('next', 'row-go')}</button>
     <button type="button" class="lenke lg-bytt" data-valg="ruter">Bytt de fire knappene på I dag</button>`);
 });
@@ -262,6 +263,41 @@ ui.form('dr', rad => {
   vis(s, 'Dråper', `<div class="lg-ern"><p class="navn" id="lg-ern">Hva får babyen mest av?</p><div class="seg" role="radiogroup" aria-labelledby="lg-ern" style="--n:2"><label><input type="radio" name="lg-ern" value="mm"><span>Morsmelk</span></label><label><input type="radio" name="lg-ern" value="mme"><span>Erstatning</span></label><i class="seg-thumb"></i></div><p class="lg-hint"></p></div><p class="lg-regnet"><span></span><button type="button" class="lenke" data-bytt>Bytt</button></p>
     ${BL.DR.map(d => `<section class="card lg-dr" data-dr="${d.k}" style="--hue:var(${TYPE.dr.farge})">${ring(d.bilde, TYPE.dr.farge)}<div><h3>${d.navn}</h3><p class="lg-dose num"></p></div><button type="button" class="tikk" data-gi="${d.k}">${ikon('check')}</button><button type="button" class="lenke" data-gi="${d.k}" data-likevel aria-label="Før likevel: ${d.navn}">Før likevel</button><div class="lg-om"><p class="lg-middel"></p><p class="lg-naar"></p></div></section>`).join('')}<p class="lg-fin">${esc(window.BLI.DRTABELL.note)}</p>`);
   s.el.addEventListener('change', async e => { if (e.target.name !== 'lg-ern') return; const i = e.target; s.$('.seg-thumb').hidden = false; s.$('.seg').style.setProperty('--i', i.value === 'mme' ? 1 : 0); await BL.innstill({ ern: i.value }); if (!s.borte) s.mal(); });
+});
+const SLAGENE = [...Object.entries(BL.PROVER).map(([k, p]) => [k, p.navn]), ['annet', 'Annet']], ANNEN = { navn: 'Annet', enhet: '', des: 3, maks: 100000 };
+const chips = (data, navn, l) => `<div class="chips" role="group" aria-label="${navn}">${l.map(([k, n]) => `<button type="button" class="chip" data-${data}="${k}"><span>${n}</span></button>`).join('')}</div>`;
+ui.form('prove', rad => {
+  const s = lag('prove', rad), felt = () => s.$('#lg-tall'), tekst = id => s.$(id).value.trim(); let hva = s.key ? rad.hva : 'bili', maate = rad?.maate === 'hud' ? 'hud' : 'blod';
+  const P = () => BL.PROVER[hva] || ANNEN, penn = v => String(v).replace('.', ',');
+  const feil = n => n == null ? 'Skriv tallet' : n > P().maks ? `Høyst ${BL.no(P().maks)}${P().enhet ? NB + P().enhet : ''}` : !P().des && !Number.isInteger(n) ? 'Hele tall, uten komma' : P().des === 1 && +n.toFixed(1) !== n ? 'Høyst én desimal' : !n && !['crp', 'annet'].includes(hva) ? 'Tallet må være over 0' : '';
+  const rens = v => { const [a, ...b] = v.replace(/\./g, ',').replace(/[^\d,]/g, '').split(','); return b.length ? a + ',' + b.join('').slice(0, P().des || 1) : a; };
+  s.felt = () => ({ hva, maate, tall: felt().value, navn: s.$('#lg-hva').value, enhet: s.$('#lg-enh').value });
+  s.sett = v => { hva = v.hva || 'bili'; maate = v.maate || 'blod'; felt().value = v.tall || ''; s.$('#lg-hva').value = v.navn || ''; s.$('#lg-enh').value = v.enhet || ''; };
+  s.mal = () => {
+    const i = felt(), p = P(), enhet = hva === 'annet' ? tekst('#lg-enh') : p.enhet, n = BL.num(i.value);
+    for (const [d, x] of [['slag', hva], ['maate', maate]]) for (const b of s.el.querySelectorAll(`[data-${d}]`)) { const paa = b.dataset[d] === x; b.classList.toggle('is-on', paa); b.setAttribute('aria-pressed', paa); }
+    s.$('.lg-annet').hidden = hva !== 'annet'; s.$('.lg-maate').hidden = hva !== 'bili'; i.placeholder = p.des === 1 ? '0,0' : '0'; i.previousElementSibling.textContent = i.value || i.placeholder; i.inputMode = p.des ? 'decimal' : 'numeric';
+    i.setAttribute('aria-label', `${hva === 'annet' ? tekst('#lg-hva') || 'Svaret' : p.navn}${enhet ? ' i ' + enhet : ''}`); i.setAttribute('aria-invalid', !!s.feil); s.$('.lg-enhet').textContent = enhet;
+    sett(s.$('#lg-under'), s.feil ? ikon('warn') + esc(s.feil) : ''); s.$('.lg-gulsott').hidden = hva !== 'bili' || !BL.papir?.skjema().linje;
+    pille(s, n == null || feil(n) ? '' : i.value.replace(/^,/, '0,').replace(/,$/, '')); tom(s, i.value === '');
+  };
+  s.skriv = () => { s.feil = ''; const i = felt(), v = rens(i.value); if (v !== i.value) i.value = v; s.mal(); };
+  s.trykk = d => { if (!d.slag && !d.maate) return; s.feil = ''; glid(() => { hva = d.slag || hva; maate = d.maate || maate; s.mal(); }); };
+  s.lagre = () => {
+    const n = BL.num(felt().value), uten = hva === 'annet' && !tekst('#lg-hva');
+    s.feil = uten ? 'Skriv hva slags prøve' : feil(n); if (s.feil) { s.mal(); const i = uten ? s.$('#lg-hva') : felt(); i.focus({ preventScroll: true }); synlig(s); return; }
+    const r = bygg(s, { k: 'prove', hva, v: n, maate: hva === 'bili' ? maate : '', navn: hva === 'annet' ? tekst('#lg-hva') : '', enhet: hva === 'annet' ? tekst('#lg-enh') : '' }), o = BL.proveOrd(r);
+    return lagre(s, r, `${hva === 'bili' || hva === 'sukker' || hva === 'hb' ? o.navn.toLowerCase() : o.navn} ${o.tall}`);
+  };
+  const inn = (id, navn, maks) => `<label><span class="navn">${navn}</span><input class="felt" id="${id}" type="text" maxlength="${maks}" autocomplete="off" enterkeyhint="done"></label>`;
+  vis(s, s.key ? 'Endre prøve' : 'Prøve', `<div class="lg-prove">${chips('slag', 'Hva slags prøve?', SLAGENE)}<div class="lg-annet">${inn('lg-hva', 'Hva', 40)}${inn('lg-enh', 'Enhet', 16)}</div>
+    <label class="lg-to" for="lg-tall">${ring(TYPE.prove.bilde, TYPE.prove.farge)}<span><span class="lg-felt"><span class="tallb num"><span aria-hidden="true"></span><input class="tall" id="lg-tall" type="text" maxlength="7" autocomplete="off" enterkeyhint="done" aria-describedby="lg-under"></span><span class="lg-enhet"></span></span><span class="lg-under" id="lg-under" aria-live="polite"></span></span></label>
+    <div class="lg-maate">${chips('maate', 'Hvordan ble den tatt?', [['blod', 'Blodprøve'], ['hud', 'Målt på huden']])}</div><p class="lg-under lg-gulsott">Vises også under Gulsott i Informasjon</p></div>${s.T.html}${NOTAT}`, fot(!s.key));
+  if (s.key && felt().value === '') { felt().value = penn(rad.v ?? ''); s.$('#lg-hva').value = rad.navn || ''; s.$('#lg-enh').value = rad.enhet || ''; s.mal(); }
+  s.el.addEventListener('input', e => { if (e.target.id === 'lg-hva' || e.target.id === 'lg-enh') { s.feil = ''; s.mal(); } });
+  s.el.addEventListener('focusin', e => { if (e.target.id === 'lg-tall') ui.tomFelt(e.target); });
+  s.el.addEventListener('focusout', e => { if (e.target.id === 'lg-tall') { ui.fyllFelt(e.target); s.mal(); } });
+  s.el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#lg-tall,#lg-hva,#lg-enh')) { e.preventDefault(); s.lagre(); } });
 });
 BL.on('render', () => S?.mal()); BL.on('tick', () => S?.mal());
 BL.hot('logg', () => S ? { type: S.type, rad: S.rad?.key ? S.rad : null, v: S.felt ? les(S) : null } : undefined, d => setTimeout(() => ui.logg(d.type, d.rad || d.v ? { ...d.rad, ...(d.v ? { utkast: d.v } : {}) } : undefined), 0));

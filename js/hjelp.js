@@ -228,7 +228,7 @@ function sjekkSvar() {
     const q = BL.finn(SP + id), med = linjer(q?.svar).includes(x.txt); if (!BL.live) continue;
     if (q?.venter) { if (med) delete x.sett; else bort(kladd.sendt, id); continue; }                                   
     if (med) { bort(kladd.sendt, id); continue; } x.sett ??= Date.now(); if (Date.now() - x.sett < 8000) continue;      
-    bort(kladd.sendt, id); if (!kladd.svar[id]) { kladd.svar[id] = { txt: x.txt, gml: x.gml }; BL.say('Svaret ble ikke lagret. Teksten ligger under spørsmålet i Hjelp.'); }
+    bort(kladd.sendt, id); if (!kladd.svar[id]) { kladd.svar[id] = { txt: x.txt, gml: x.gml }; BL.say('Svaret ble ikke lagret. Teksten ligger under spørsmålet i Informasjon.'); }
   }
   for (const [id, k] of Object.entries(kladd.svar)) if (aapent?.id !== 'svar-' + id && linjer(BL.finn(SP + id)?.svar) === linjer(k.txt)) bort(kladd.svar, id);
   if (rort) husk();
@@ -355,7 +355,7 @@ const feltHTML = ([k, navn, attr, enhet]) => `<label class="hj-felt"><span>${nav
 
  
 let del; async function lyttDeling() { return; }
-function delingHTML() { return '<p>Babylogg lagrer oppføringene på denne telefonen. Dataene sendes ikke til en server.</p><p>Hver telefon har sin egen logg. Skal loggen over på en annen telefon, lagrer dere en kopi under Hjelp og henter den inn der.</p>'; }
+function delingHTML() { return '<p>Babylogg lagrer oppføringene på denne telefonen. Dataene sendes ikke til en server.</p><p>Hver telefon har sin egen logg. Skal loggen over på en annen telefon, lagrer dere en kopi under Informasjon og henter den inn der.</p>'; }
 const leseHTML = () => ''; 
 
 function innst(valg = {}) {
@@ -423,7 +423,7 @@ document.addEventListener('submit', e => { if (e.target.dataset?.oppsett !== 'sk
 document.addEventListener('input', e => { if (e.target.id === 'hj-k-navn') { kladd.hvem = e.target.value; husk(); } });
 
  
-const skall = () => `<header class="view-top"><h1>Hjelp</h1><button type="button" class="rbtn" data-logg="innst" aria-label="Innstillinger">${ikon('set')}</button></header>
+const skall = () => `<header class="view-top"><h1>Informasjon</h1><button type="button" class="rbtn" data-logg="innst" aria-label="Innstillinger">${ikon('set')}</button></header>
   ${nodHTML()}
   ${signHTML()}
   

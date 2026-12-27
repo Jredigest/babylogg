@@ -74,3 +74,8 @@
 @media (max-width:350px){.mx-tot{gap:4px} .mx-tot .mix-tot .tallb{font-size:46px} .mx-pl{padding:4px 7px} .mx-pl small{letter-spacing:-.01em} .mx-tot.er-lang .mix-tot .tallb{font-size:38px} .mx-felt .chip span{padding:0 2px;font-size:14px}}
 .lg-dato:not(:empty){display:grid;gap:10px;margin-top:12px;padding:14px 16px;border-radius:var(--r-m);background:var(--s2)} .lg-dato p{font-size:var(--t-s);line-height:1.4} .lg-dato .chip{flex:none;justify-self:start} .lg-dato .chip span{padding:0 20px} .lg-dato:has(>.merk){padding:0;background:none} .lg-dato .merk{margin:0}
 .lg-bytt{display:flex;margin:6px auto -8px}
+.lg-prove{display:grid;gap:12px;margin-bottom:12px} .lg-prove .chips{gap:8px} .lg-prove .chip{min-height:44px} .lg-prove .lg-under:empty{display:none} .lg-prove [hidden]{display:none}
+.lg-annet{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px} .lg-annet label{display:grid;gap:4px} .lg-annet .felt{width:100%;min-height:48px}
+.avt-inn+.avt-inn{margin-top:10px}
+.lg-prove>.chips:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .lg-prove>.chips .chip span{padding:0 4px;white-space:nowrap}
+@media (max-width:350px){.lg-prove>.chips .chip span{font-size:14px;padding:0 2px}}
