@@ -51,7 +51,7 @@ function aapne(x) {
     <div class="avt-er"></div><div class="avt-si" role="status"></div>
     ${mer('sted', 'Sted', '<input class="felt" id="avt-sted" maxlength="120" autocomplete="off" enterkeyhint="done">')}${mer('txt', 'Notat', '<textarea class="felt" id="avt-txt" rows="2" maxlength="1000"></textarea>')}
     <div class="avt-mer"><button type="button" class="lenke" data-mer="sted">${ikon('plus')}Sted</button><button type="button" class="lenke" data-mer="txt">${ikon('plus')}Notat</button></div></div>
-    <div class="fot"><button type="button" class="btn btn--main" data-lagre><span>Lagre</span><span class="btn-val"></span></button>${s.key ? '<button type="button" class="btn btn--quiet btn--slett" data-slett>Slett</button>' : ''}</div>` });
+    <div class="fot"><button type="button" class="btn btn--main" data-lagre><span>Lagre</span><span class="btn-val"></span></button>${s.key ? '<div class="avt-par"><button type="button" class="btn btn--quiet" data-kryss></button><button type="button" class="btn btn--quiet btn--slett" data-slett>Slett</button></div>' : ''}</div>` });
   S = s; s.el = el; s.$ = q => el.querySelector(q); const tekst = { 'avt-navn': 'navn', 'avt-sted': 'sted', 'avt-txt': 'txt' };
   for (const i in tekst) s.$('#' + i).value = F[tekst[i]];
   const les = e => {
@@ -71,7 +71,7 @@ function aapne(x) {
     if (d.kontroll) return ui.logg('kontroll', { avtale: d.kontroll });
     if (d.mer) { glid(() => { s.$(`[data-felt=${d.mer}]`).hidden = false; mal(s); }); s.$('#avt-' + d.mer).focus({ preventScroll: true }); synlig(s); }
     else if (d.til) { F.til = F.til ? '' : d.til; mal(s); } else if ('uten' in d) { F.kl = ''; kl.value = ''; mal(s); } else if ('tom' in d) { const r = JSON.parse(s.sig || '[]'); s.ferdig = true; ui.logg('avtale', { t: r[0] || '', k: r[1] || '', navn: r[2] || '', plan: r[3] || '', ...(r[4] ? { hvem: r[4] } : {}) }); }
-    else if ('lagre' in d) lagre(s); else if ('slett' in d) slett(s);
+    else if ('lagre' in d) lagre(s); else if ('kryss' in d) lagre(s, !raden(s).ok); else if ('slett' in d) slett(s);
   });
   tastatur(s); mal(s); if (!ark.contains(document.activeElement) || document.activeElement === ark) s.$('#sheet-t').focus({ preventScroll: true });
 }
@@ -86,8 +86,8 @@ function mal(s) {
   n.placeholder = F.til && p ? p.t : eks && !s.plan ? 'For eksempel ' + eks[1] : F.k ? slag(F.k)[0] : 'Hva skjer?';
   $('.avt-dag b').textContent = dagOrd(F.d); $('.avt-dag small').textContent = F.d === idag() ? ['i dag', BL.alderOrd(BL.D(F.d))].filter(Boolean).join(', ') : BL.alderOrd(BL.D(F.d)); d.min = g ? loc(g.B).slice(0, 10) : ''; if (d.value !== F.d) d.value = F.d;
   $('.avt-kl').classList.toggle('er-tom', !F.kl); $('.avt-kl b').textContent = F.kl || 'Hele dagen'; $('.avt-kl small').textContent = F.kl ? '' : 'velg klokkeslett'; $('.avt-x').hidden = !F.kl; if (t.value !== F.kl) t.value = F.kl;
-  const nytt = !s.key || String(s.gml.t) !== raden(s).t;
-  sett($('.avt-si'), s.alt ? merk(esc(s.alt)) : s.hentet ? merk('Dette skrev dere sist. Det er ikke lagret.', '<button type="button" class="lenke" data-tom>Tøm</button>') : maken(s) || (nytt && F.k && F.k !== 'mp' && harVaert(F) ? merk('Denne tiden har vært. Dere kan lagre den likevel.') : ''));
+  const nytt = !s.key || String(s.gml.t) !== raden(s).t, ok = !!raden(s).ok, kr = $('[data-kryss]'); if (kr) { kr.hidden = F.k === 'mp' && !ok; sett(kr, ok ? 'Ikke ferdig' : ikon('check') + 'Ferdig'); }
+  sett($('.avt-si'), s.alt ? merk(esc(s.alt)) : s.hentet ? merk('Dette skrev dere sist. Det er ikke lagret.', '<button type="button" class="lenke" data-tom>Tøm</button>') : maken(s) || (nytt && F.k && F.k !== 'mp' && harVaert(F) ? merk('Denne tiden har vært. Dere kan lagre den likevel.') : ok ? merk('Avtalen er krysset av som ferdig.') : ''));
   for (const b of s.el.querySelectorAll('[data-mer]')) b.hidden = !$(`[data-felt=${b.dataset.mer}]`).hidden;
   $('.btn-val').textContent = (dagOrd(F.d) + (F.kl ? ', ' + F.kl : '')).replace(/ /g, NB);
 }
@@ -104,22 +104,24 @@ function synlig(s) {
 }
 function raden(s) {
   const F = s.F, r = { ...s.gml, t: F.d + (F.kl ? 'T' + F.kl : ''), k: F.k || 'an', navn: F.navn.trim() || F.til && forslag(s)?.t || '', sted: F.sted.trim(), txt: F.txt.trim() }; if (s.plan || F.til) r.plan = s.plan || F.til;
+  if (r.ok && r.t !== s.gml.t && F.d > idag()) delete r.ok; /* flyttet frem i tid: da er den ikke ferdig lenger */
   for (const f of ['navn', 'sted', 'txt']) if (!r[f]) delete r[f]; return BL.tvil ? BL.medBarn(r, s.hvem) : r;
 }
 const husk = v => { kladd = v; try { v ? localStorage.setItem('bl-avt', JSON.stringify(v)) : localStorage.removeItem('bl-avt'); } catch {} };
 try { kladd = JSON.parse(localStorage.getItem('bl-avt')); } catch {}
-async function lagre(s) {
+/* kryss: true er «Ferdig», false tar avkryssingen bort, uten verdi er vanlig lagring */
+async function lagre(s, kryss) {
   if (s.opptatt) return; if (!s.F.k && !s.F.navn.trim()) return ui.toast('Velg hva det er, eller skriv et navn.'); if (!BL.klar()) return;
   const p = s.plan || s.F.til, a = !s.key && p && forHvem(s.hvem, () => satt(p, s.sti));
   if (a) { s.ferdig = true; const g = felter(a); return aapne({ key: 'avtaler/' + a.id, plan: p, gml: BL.strip(a), hvem: BL.tvil ? s.hvem === 'b' || BL.barnAv(a) === 'b' ? 'b' : s.hvem : undefined, F: { ...s.F, til: '', sted: s.F.sted || g.sted, txt: s.F.txt || g.txt }, alt: `${a.av || 'Den andre telefonen'} har alt satt en tid: ${dagOrd(g.d)}${g.kl ? ' kl. ' + g.kl : ''}. Lagrer dere, blir den byttet med denne.` }); }
   if (s.el.contains(document.activeElement)) document.activeElement.blur();
-  const r = raden(s), navn = r.navn || slag(r.k)[0]; vent(s, true); let ok = false;
-  try { ok = s.key ? await BL.endre(s.key, r, undefined, s.gml) : !!await BL.som(s.hvem === 'b' ? BL.barn : s.hvem, () => BL.add(r, `Lagret ${navn}, ${dagOrd(s.F.d)}${s.F.kl ? ' kl. ' + s.F.kl : ''}.`, 'avtaler', s.sti ||= 'avtaler/' + BL.nid())); } catch (e) { console.error(e); ui.toast('Ikke lagret. Prøv igjen om litt.'); }
+  const r = raden(s), navn = r.navn || slag(r.k)[0]; if (kryss) r.ok = true; else if (kryss === false) delete r.ok; vent(s, true); let ok = false;
+  try { ok = s.key ? await BL.endre(s.key, r, kryss == null ? undefined : kryss ? 'Krysset av.' : 'Avkryssingen er tatt bort.', s.gml) : !!await BL.som(s.hvem === 'b' ? BL.barn : s.hvem, () => BL.add(r, `Lagret ${navn}, ${dagOrd(s.F.d)}${s.F.kl ? ' kl. ' + s.F.kl : ''}.`, 'avtaler', s.sti ||= 'avtaler/' + BL.nid())); } catch (e) { console.error(e); ui.toast('Ikke lagret. Prøv igjen om litt.'); }
   vent(s, false); if (ok) return ferdig(s); s.feilet = true; if (s.borte) gjem(s); else s.$('[data-lagre] span').textContent = 'Prøv igjen';
 }
 async function slett(s) { vent(s, true); let ok = false; try { ok = await BL.slett(s.key, 'Avtalen er slettet.'); } catch (e) { console.error(e); } vent(s, false); if (ok) ferdig(s); }
 function vent(s, paa) {
-  s.opptatt = paa; s.el.setAttribute('aria-busy', paa); const b = s.$('[data-lagre]'), x = s.$('[data-slett]'), o = b.querySelector('span'); if (x) x.disabled = paa; b.disabled = paa; clearTimeout(s.ur);
+  s.opptatt = paa; s.el.setAttribute('aria-busy', paa); const b = s.$('[data-lagre]'), o = b.querySelector('span'); for (const x of s.el.querySelectorAll('[data-slett],[data-kryss]')) x.disabled = paa; b.disabled = paa; clearTimeout(s.ur);
   if (paa) s.ur = setTimeout(() => { o.textContent = 'Lagrer …'; }, 450); else o.textContent = 'Lagre';
 }
 function ferdig(s) {

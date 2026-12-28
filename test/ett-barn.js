@@ -8,6 +8,7 @@ const KJENT = {
   innst: 'arket «Om babyen» har fått valg for tvillinger. Feltene fra før skal fortsatt være der, i samme rekkefølge',
   velkomst: 'velkomstkortet i en tom logg spør nå også om tvillinger. Resten av siden skal være lik',
   privat: 'fotnoten ved sikkerhetskopien under Informasjon har fått id="hj-privat", så teksten kan si «barna»',
+  ferdig: 'arket «Endre avtale» har fått knappen «Ferdig» ved siden av «Slett»',
 };
 const GML = process.env.GML; if (!GML) { console.error('Sett GML=<mappe med forrige utgave>'); process.exit(2); }
 const DEL = process.argv.slice(2), med = d => !DEL.length || DEL.includes(d);
@@ -27,7 +28,7 @@ const rader = o => Object.entries(o).map(([p, d]) => `${p.split('/')[0]} ${JSON.
 async function kjor(rot) {
   const ut = {}, lagret = {};
   const med1 = async (l, f) => { const r = await aapne({ rot, logg: l }); try { const { naa, versjon } = await r.ev(() => ({ naa: Date.now().toString(36), versjon: BL.VERSJON }));
-    const vent = n => r.p.waitForTimeout(n || 260), ta = async navn => { const x = await r.ev(bildet); for (const k in x) x[k] = k === 'tvilling' ? x[k] : rens(x[k], naa, versjon); if (rot !== GML) x.app = x.app.replace('<p class="hj-fotnote" id="hj-privat">', '<p class="hj-fotnote">'); ut[navn] = x; };
+    const vent = n => r.p.waitForTimeout(n || 260), ta = async navn => { const x = await r.ev(bildet); for (const k in x) x[k] = k === 'tvilling' ? x[k] : rens(x[k], naa, versjon); x.app = x.app.replace('<p class="hj-fotnote" id="hj-privat">', '<p class="hj-fotnote">'); x.ark = x.ark.replace(/<div class="avt-par"><button[^>]*data-kryss[^>]*>.*?<\/button>(<button[^>]*data-slett[^>]*>Slett<\/button>)<\/div>/, '$1'); ut[navn] = x; };
     const lukk = async () => { await r.ev(() => { for (let i = 0; i < 4 && BL.ui.ark; i++) BL.ui.lukk(); const a = document.getElementById('ask'); if (a.open) a.querySelector('[data-svar="0"]').click(); }); await vent(80); };
     await vent(300); await f({ r, vent, ta, lukk }); if (r.feil.length) ut['konsoll ' + Object.keys(ut).length] = { app: r.feil.join(' / ') }; } finally { await r.slutt(); } };
 

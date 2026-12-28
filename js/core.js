@@ -1,5 +1,5 @@
 (() => {
-const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.5';
+const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.6';
 const p2 = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const loc = d => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };

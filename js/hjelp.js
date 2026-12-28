@@ -150,7 +150,7 @@ const forklaring = p => (p.uker ? `Vaksinene følger fødselsdatoen. Utvikling f
  
 const egetHTML = h => [h.avt?.sted && esc(h.avt.sted), h.plan && h.avt?.txt && ord(h.avt.txt)].filter(Boolean).map(t => `<p class="avt-sted">${t}</p>`).join('');
  
-const gjorHTML = h => { const b = h.avt ? [`data-rad="avtaler/${esc(h.avt.id)}"`, 'Endre'] : h.k === 'sp' ? [`data-ferdig="${esc(h.id)}"`, 'Ferdig'] : ['hs', 'vx', 'sy'].includes(h.k) && !h.hs ? [`data-tid="${esc(h.id)}"`, 'Sett tid'] : null; return b ? `<div class="avt-gjor"><button type="button" class="hend-tid" ${b[0]} data-f="${esc(h.id)}" aria-label="${b[1]}: ${esc(h.t)}">${b[1]}</button></div>` : ''; };
+const gjorHTML = h => { const b = h.avt ? [`data-rad="avtaler/${esc(h.avt.id)}"`, 'Endre'] : h.k === 'sp' ? [`data-ferdig="${esc(h.id)}"`, 'Ferdig'] : ['hs', 'vx', 'sy'].includes(h.k) && !h.hs ? [`data-tid="${esc(h.id)}"`, 'Sett tid'] : null; return b ? `<div class="avt-gjor">${BL.kanKrysses(h) ? `<button type="button" class="hend-tid" ${BL.kryssAttr(h)} data-f="k-${esc(h.id)}">Ferdig</button>` : ''}<button type="button" class="hend-tid" ${b[0]} data-f="${esc(h.id)}" aria-label="${b[1]}: ${esc(h.t)}">${b[1]}</button></div>` : ''; };
 function planHTML() {
   if (!BL.live) return `<p class="merk">${ikon('info')}<span>Loggen er ikke hentet. Datoene vises her når den er på plass.</span></p>`;
   const p = plan(), ny = `<button type="button" class="btn btn--line avt-ny" data-logg="avtale" data-f="ny">${ikon('plus')}Ny avtale</button>`, uten = p?.T ? '' : `<p class="merk">${ikon('info')}<span>${HENVIS()}</span></p><button type="button" class="btn btn--main hj-luft" data-logg="innst">Åpne «${BL.omArket()}»</button>`; if (!p) return ny + uten;

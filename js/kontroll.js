@@ -275,7 +275,7 @@ ui.form('kontroll', rad => aapne({ avtale: rad?.avtale }));
 const ligger = () => klar() ? Object.keys(K.svar).filter(eget).filter(id => { const t = rens(K.svar[id].txt), q = sp(id); return q ? t !== rens(q.svar) : !!t; }).length : 0;
 function kort() {
   const h = BL.kontrollNaa(), n = ligger(); if (!h && !n) return ''; const s = h ? BL.SLAG[h.k] || BL.SLAG.an : BL.SLAG.sp, u = [h ? [avtaleTid(h), h.avt?.sted].filter(Boolean).join(', ') : '', n ? `${n === 1 ? 'Ett svar' : n + ' svar'} er ikke lagret ennå` : ''].filter(Boolean);
-  return `<section class="card ko-kort" aria-label="Kontroll"><div class="ko-kort-i"><span class="ring" style="--hue:var(${s[2]})">${bilde(s[1])}</span><div><h3>${esc(h ? h.t : 'Kontroll')}</h3>${u.map(t => `<p>${esc(t)}</p>`).join('')}</div></div><button type="button" class="btn btn--line" data-logg="kontroll">Åpne kontroll</button></section>`;
+  return `<section class="card ko-kort" aria-label="Kontroll"><div class="ko-kort-i"><span class="ring" style="--hue:var(${s[2]})">${bilde(s[1])}</span><div><h3>${esc(h ? h.t : 'Kontroll')}</h3>${u.map(t => `<p>${esc(t)}</p>`).join('')}</div></div><div class="ko-kort-k"><button type="button" class="btn btn--line" data-logg="kontroll">Åpne kontroll</button>${BL.kanKrysses(h) ? `<button type="button" class="btn btn--line" ${BL.kryssAttr(h)}>${ui.ikon('check')}Ferdig</button>` : ''}</div></section>`;
 }
 BL.kontroll = { kort };
 BL.on('render', oppdater); BL.on('tick', oppdater); BL.on('status', oppdater); addEventListener('resize', () => { tegn(); synlig(); });

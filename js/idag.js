@@ -149,7 +149,7 @@ function dagHTML() {
 function nesteHendelser() {
   const naa = Date.now(), i0 = BL.dag0(), kontroll = BL.kontroll?.kort ? BL.kontrollNaa(naa)?.id : null, l = BL.hendelser().filter(h => {
     if (h.ok || h.id === kontroll || h.k === 'ut' || h.til < i0 || h.fra > BL.dag0(h.avt && h.avt.k !== 'mp' ? 60 : 7)) return false; const t = h.avt && h.kl ? BL.ms(h.avt.t) : null;
-    return h.avt?.k === 'mp' ? t ? t > naa : h.fra > i0 : h.avt ? !(t && t <= naa - H) : h.k === 'sp' ? h.fra <= naa : !(h.k === 'dr' && h.fra <= naa);
+    return h.avt?.k === 'mp' ? t ? t > naa : h.fra > i0 : h.avt ? !(t && t <= naa - 4 * H) : h.k === 'sp' ? h.fra <= naa : !(h.k === 'dr' && h.fra <= naa);
   });
   const alle = l.filter(h => h.avt), egne = alle.filter((h, i) => !i || h.fra <= BL.dag0(7)).slice(0, 2), dr = l.filter(h => !h.avt && h.k === 'dr'); return [...egne, ...dr, ...l.filter(h => !h.avt && h.k !== 'dr')].slice(0, Math.max(3, egne.length + dr.length));
 }
@@ -159,7 +159,8 @@ function hendelseHTML(h) {
   if (h.k === 'sp' && !h.avt) return `<div class="card draape" ${st}><button type="button" class="row row--card" data-logg="kommer">${inni(esc(h.t), '<span>Kryss av når dere har spurt</span>')}</button><button type="button" class="tikk" data-ferdig="${esc(h.id)}" aria-label="Ferdig med: ${esc(h.t)}">${ui.ikon('check')}</button></div>`;
   if (dr) return `<button type="button" class="card row row--card" data-logg="kommer" ${st}>${inni(`${dr.navn} ${a === 1 ? 'i morgen' : `om ${a} dager`}`, `<span>starter ${BL.dato(h.fra)}</span>`)}${gaa}</button>`;
   const dato = z > a ? `${new Date(h.fra).getDate()}.–${BL.dato(h.til)}` : nb(BL.dato(h.fra, { weekday: 'short' }).replace(/\.$/, '') + ' ' + BL.dato(h.fra, { day: 'numeric', month: 'short' }).replace(/\.$/, '')), om = z > a ? a <= 0 ? 'Nå, til ' + BL.dato(h.til) : `Om ${a}–${z} dager, ${dato}` : a === 0 ? 'I dag' + kl : a === 1 ? 'I morgen' + kl : `Om ${a} dager, ${h.avt || h.k === 'term' ? '' : 'rundt '}${dato}${kl}`;
-  return `<button type="button" class="card row row--card" ${h.avt ? `data-rad="avtaler/${esc(h.avt.id)}"` : 'data-logg="kommer"'} ${st}>${inni(esc(h.t), `<span${a === 0 && z === 0 ? ' class="avt-naa"' : ''}>${om}</span>${h.avt?.sted ? `<span>${esc(h.avt.sted)}</span>` : ''}`)}${gaa}</button>`;
+  const til = h.avt ? `data-rad="avtaler/${esc(h.avt.id)}"` : 'data-logg="kommer"', tekst = inni(esc(h.t), `<span${a === 0 && z === 0 ? ' class="avt-naa"' : ''}>${om}</span>${h.avt?.sted ? `<span>${esc(h.avt.sted)}</span>` : ''}`);
+  return BL.kanKrysses(h) ? `<div class="card draape" ${st}><button type="button" class="row row--card" ${til}>${tekst}</button><button type="button" class="tikk" ${BL.kryssAttr(h)}>${ui.ikon('check')}</button></div>` : `<button type="button" class="card row row--card" ${til} ${st}>${tekst}${gaa}</button>`;
 }
 function notatHTML() {
   const f = BL.notatForslag()[0]; if (!f) return ''; const om = BL.dagnr(f.dag) - BL.dagnr(Date.now()), t = f.txt.replace(/\s+/g, ' ');

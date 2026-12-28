@@ -75,7 +75,7 @@ function notat(vis, fokus) {
 }
 function merk() {
   if (!apen() || !T) return; M = finnM(S.key ? S.key.slice(4) : ''); malPlan(); if (S.key) return; const m = $('#mat-merk'), t = merkTekst(S.mate, M);
-  if (m.textContent !== t) m.innerHTML = t ? `<p class="merk">${ui.ikon('info')}<span>${esc(t)}</span></p>` : '';
+  if (m.textContent !== t) { m.innerHTML = t ? `<p class="merk">${ui.ikon('info')}<span>${esc(t)}</span></p>` : ''; tett(); }
 }
 function merkTekst(mate, M) {
   const n = BL.naer('mat', T.verdi()), h = mate !== 'bryst' && M && BL.avPlan(M); return h?.igjen ? `${BL.planOrd(M).replace(/ ml$/, NB + 'ml')} er ført kl. ${BL.hm(M.t)}${M.rader[0].av ? ' av ' + M.rader[0].av : ''}, ${BL.n1(h.igjen)}${NB}ml igjen.` : n ? `Mat er ført kl. ${BL.hm(BL.ms(n.t))}${n.av ? ' av ' + n.av : ''}${n.ml ? `, ${BL.n1(n.ml)}${NB}ml` : ''}.` : '';
@@ -90,7 +90,10 @@ function malPlan() {
 }
 function planFelt(vis = $('.mx-felt').hidden) { const f = $('.mx-felt'), k = $('.mx-pl'), i = $('#n-pl'); if (f.hidden === !vis) return; f.hidden = !vis; $('.mix-split').hidden = vis; k.setAttribute('aria-expanded', vis); malPlan(); if (vis) i.focus({ preventScroll: true }); else k.focus({ preventScroll: true }); }
 function settPlan(v) { S.pl = v == null ? null : klem(v, 1, MAKS); malPlan(); }
-function tett() { const a = el.closest('.sheet'); if (!a) return; a.classList.remove('er-tett'); if (a.scrollHeight - a.clientHeight > 4) a.classList.add('er-tett'); }
+function tett() {
+  const a = el.closest('.sheet'), v = $('.tv-velg'); if (!a) return; a.classList.remove('er-tett'); v?.classList.remove('er-smal'); if (a.scrollHeight <= a.clientHeight) return; a.classList.add('er-tett');
+  if (v && [...v.querySelectorAll('b')].some(b => b.scrollWidth > b.clientWidth)) v.classList.add('er-smal'); /* navnene får ikke plass ved siden av merkene */
+}
 function kropp() {
   const k = $('#mat-kropp'); $('.seg:not(.tv-velg)').style.setProperty('--i', MATE.findIndex(m => m[0] === S.mate));
   if (S.mate === 'bryst') {

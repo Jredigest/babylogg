@@ -2,7 +2,7 @@
 .id-temp .id-valg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px} .id-valg .chip{flex:1 0 auto} .id-valg .chip span{padding:0 12px}
 .id-sterk span{color:var(--ink-dark);font-weight:600;background:var(--late)} .raad:not(.raad--mild) .id-sterk span{background:var(--warn)}
 .id-ned b{display:block;font-size:var(--t-body);font-variant-numeric:tabular-nums} .id-ned small{display:block;margin-top:2px;font-size:var(--t-s);color:var(--ink-2)}
-#id-naa:not(:empty){display:grid;gap:12px;margin-top:20px} #id-naa .card,#id-kommer [data-n^=k-] .card{margin:0} #id-kommer [data-n=k-oppsett]{margin-bottom:12px}
+#id-naa:not(:empty){display:grid;gap:12px;margin-top:20px} #id-naa .card,#id-kommer [data-n^=k-] .card{margin:0} #id-kommer [data-n=k-oppsett]{margin-bottom:12px} #id-kommer>.card+[data-n=k-kopi]{margin-top:12px}
 .id-vaate .id-varsel{gap:4px} .id-vaate .lenke{margin:-4px 0 -10px -14px;gap:2px}
 #id-hode{align-items:center;gap:12px;margin:28px 0 14px} #id-hode .seg{flex:0 1 224px;min-width:0} #id-hode .seg label{font-size:var(--t-s);white-space:nowrap} #id-hode p{white-space:nowrap;font-variant-numeric:tabular-nums}
 #id-hode:has(:focus-visible) .seg{outline:3px solid var(--sleep);outline-offset:2px}

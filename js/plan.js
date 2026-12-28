@@ -42,10 +42,14 @@ function summer(a, b, n) {
 function dagen(t) { ditt(); const a = +dag(t); let d = minne.get(a); if (d) return d; const b = +dag(a, 1); d = summer(a, b, Math.min(b, Date.now() + 6e4)); minne.set(a, d); return d; }
 const siste24 = (naa = Date.now()) => summer(naa - 24 * H + 1, naa + 6e4 + 1, naa);
 const FAAR_TIME = ['hs', 'vx', 'sy'];
+/* en avtale kan krysses av fra den dagen den står på. En milepæl er ikke noe å bli ferdig med */
+const kanKrysses = h => !!h?.avt && !h.ok && h.avt.k !== 'mp' && h.fra <= +dag(Date.now());
+const kryssAttr = h => `data-ferdig="avtaler/${BL.esc(h.avt.id)}" aria-label="Ferdig med: ${BL.esc(h.t)}"`;
 function hendelseRad(h, { dato = false, paa = 0, tekst: medTekst = true } = {}) {
   const [navn, b, farge] = SLAG[h.k], { esc } = BL, spenn = h.til > h.fra, o = { day: 'numeric', month: 'short' }, dt = t => BL.dato(t, o).replace(/\.$/, ''), naar = [dato ? spenn ? `${new Date(h.fra).getMonth() === new Date(h.til).getMonth() ? new Date(h.fra).getDate() + '.' : dt(h.fra)}–${dt(h.til)}` : (h.avt || h.hs || !FAAR_TIME.includes(h.k) ? '' : 'rundt ') + dt(h.fra) : '', h.kl ? 'kl. ' + h.kl : ''].filter(Boolean).join(' ');
   const under = [navn !== h.t && h.k !== 'sp' ? navn : '', naar, h.avt?.sted || ''].filter(Boolean).map(esc).join(', '), tekst = medTekst ? h.avt?.txt || (h.plan ? h.x : '') : '';
   const inni = `<span class="ring ring--s">${BL.ui.bilde(b)}</span><span class="row-main"><b>${esc(h.t)}</b>${under ? `<span>${under}</span>` : ''}${tekst ? `<span>${esc(tekst)}</span>` : ''}</span>`, st = ` style="--hue:var(${farge})"`;
+  if (kanKrysses(h)) return `<li class="hend-k"><button type="button" class="row" data-rad="avtaler/${esc(h.avt.id)}"${st}>${inni}</button><button type="button" class="hend-tid" ${kryssAttr(h)}>Ferdig</button></li>`;
   if (h.avt) return `<li><button type="button" class="row" data-rad="avtaler/${esc(h.avt.id)}"${st}>${inni}${h.ok ? `<span class="hend-ok">${BL.ui.ikon('check')}Ferdig</span>` : BL.ui.ikon('next', 'row-go')}</button></li>`;
   if (h.k === 'sp') return `<li><div class="row"${st}>${inni}<button type="button" class="hend-tid" data-ferdig="${h.id}" aria-label="Ferdig med: ${esc(h.t)}">Ferdig</button></div></li>`;
   if (FAAR_TIME.includes(h.k) && !h.hs) return `<li><button type="button" class="row" data-tid="${h.id}"${paa ? ` data-dag="${BL.loc(paa).slice(0, 10)}"` : ''}${st}>${inni}<span class="hend-tid">Sett tid</span></button></li>`;
@@ -56,7 +60,7 @@ const finn = id => hendelser().find(h => h.id === id) || forNoen.find(h => h.id 
 const settTid = (id, paa) => { const h = finn(id), d = paa ? +dag(+BL.D(paa)) : 0; if (h) BL.ui.logg('avtale', { plan: h.id, k: h.k, navn: h.t, t: BL.loc(d >= h.fra && d <= h.til ? d : Math.max(h.fra, +dag(Date.now()))).slice(0, 10) }); };
 let jobb = false;
 async function ferdig(id) {
-  const h = finn(id), gml = h?.avt && BL.strip(h.avt); if (!h || h.ok || jobb || !BL.klar()) return; jobb = true;
+  const a = /^avtaler\//.test(id) && BL.finn(id), h = a ? { avt: a, ok: !!a.ok } : finn(id), gml = h?.avt && BL.strip(h.avt); if (!h || h.ok || jobb || !BL.klar()) return; jobb = true;
   try { if (gml) await BL.endre('avtaler/' + h.avt.id, { ...gml, ok: true }, 'Krysset av.', gml); else await BL.add({ t: BL.loc(h.hs ? h.fra : Date.now()).slice(0, 10), k: h.k, navn: h.t, plan: h.id, ok: true }, 'Krysset av.', 'avtaler'); } finally { jobb = false; }
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-tid],[data-ferdig]'); if (b) b.dataset.tid ? settTid(b.dataset.tid, b.dataset.dag) : ferdig(b.dataset.ferdig); });
@@ -104,5 +108,5 @@ function notatForslag(naa = Date.now()) {
   return o.sort((a, b) => a.dag - b.dag);
 }
 BL.on('render', () => { liste = null; minne = new Map(); de = {}; }); BL.on('tick', () => { minne = new Map(); for (const n in de) de[n][2] = new Map(); });
-Object.assign(BL, { siste24, SLAG, dag, mnd, dagnr: nr, grunn, hendelser, vaksiner, vedMnd, paaDag, alderVed, alderOrd, korrOrd, dagen, hendelseRad, settTid, ukeTips, erKontroll, naarStarter, kontrollNaa, datoITekst, notatAvtale, notatForslag, notatFerdig });
+Object.assign(BL, { siste24, SLAG, dag, mnd, dagnr: nr, grunn, hendelser, vaksiner, vedMnd, paaDag, alderVed, alderOrd, korrOrd, dagen, hendelseRad, kanKrysses, kryssAttr, settTid, ukeTips, erKontroll, naarStarter, kontrollNaa, datoITekst, notatAvtale, notatForslag, notatFerdig });
 })();

@@ -11,6 +11,8 @@ node logg.js       føre, rette, slette, uten nett og mistet lager
 node kopi.js       sikkerhetskopi ut og inn (kopi-kjonn.js: med jente/gutt)
 node felt.js       normalkurven og søvnlydene
 node vaks.js       vaksiner og tilskudd
+node avtaler.js [ett|info|to]   avtaler krysses av når timen er ferdig, med angre
+node boks.js [a|b]              arkene kan ikke dras sidelengs (som på iPhone), og matarket får plass uten å rulles
 node ny.js         dårlig nett, og en ny utgave kommer frem
 node stor.js       et halvt år med logg (skriver ut tidene)
 GML=<mappe> node oppgrader.js    en telefon med forrige utgave får den nye, med loggen urørt
