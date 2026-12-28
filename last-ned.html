@@ -5,97 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#17124a">
-<meta name="format-detection" content="telephone=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Babylogg">
-<meta name="mobile-web-app-capable" content="yes">
-<title>Få Babylogg på telefonen</title>
-<meta name="description" content="Slik legger du Babylogg på hjemskjermen. Det tar ett minutt.">
-<meta property="og:title" content="Få Babylogg på telefonen">
-<meta property="og:description" content="Mat, bleier, søvn og vekt på ett sted. Slik legger du appen på hjemskjermen.">
-<meta property="og:image" content="https://jredigest.github.io/babylogg/img/icon-512.png">
-<meta property="og:url" content="https://jredigest.github.io/babylogg/last-ned">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="img/icon.png">
-<link rel="apple-touch-icon" href="img/icon.png">
-<link rel="preload" href="font/gsf.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="robots" content="noindex">
+<title>Babylogg: invitasjonen er flyttet</title>
 <link rel="stylesheet" href="css/app.css">
-<script>/* åpnes siden fra ikonet på hjemskjermen, går den rett til appen */ if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./');</script>
-<style>
-body{position:relative;isolation:isolate}
-.himmel{position:absolute;inset:0 0 auto;height:520px;z-index:-1;overflow:hidden;pointer-events:none;background:
-  radial-gradient(1.6px 1.6px at 12% 62px,#fff,transparent),radial-gradient(1.3px 1.3px at 27% 128px,#cfc8ff,transparent),radial-gradient(1.8px 1.8px at 78% 48px,#fff,transparent),radial-gradient(1.3px 1.3px at 90% 142px,#cfc8ff,transparent),radial-gradient(1.4px 1.4px at 64% 96px,#e9e5ff,transparent),radial-gradient(1.3px 1.3px at 40% 34px,#cfc8ff,transparent),
-  linear-gradient(180deg,#17124a 0,#231c60 38%,#1a1645 70%,var(--ground-2) 100%)}
-.ark{position:relative;max-width:480px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 36px) max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:24px}
-.topp{position:relative;order:-2;padding-top:calc(var(--safe-t) + 34px);text-align:center}
-.maane{width:104px;height:104px;margin:0 auto 20px;filter:drop-shadow(0 0 30px rgba(255,228,196,.42))}
-.sk{position:absolute;top:calc(var(--safe-t) + 78px);width:138px;height:auto} .sk-v{left:max(-14px,50% - 254px)} .sk-h{right:max(-14px,50% - 254px);top:calc(var(--safe-t) + 80px)}
-.topp h1{position:relative;font-size:34px;line-height:1.1;text-wrap:balance}
-.topp p{margin-top:10px;color:#c9c4ec;text-wrap:balance}
-.valg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 1px 0 var(--edge)}
-.valg button{min-height:48px;border-radius:var(--r-pill);font-weight:600;color:var(--ink-2)} .valg [aria-pressed=true]{background:var(--s3);color:var(--ink)}
-.steg{list-style:none;padding:0}
-.steg li{position:relative;display:grid;grid-template-columns:64px 1fr;gap:18px;align-items:center;padding:11px 0}
-.steg li+li::before{content:"";position:absolute;left:31px;top:-9px;width:2px;height:18px;border-radius:2px;background:rgba(196,187,255,.28)}
-.rute{position:relative;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;color:#dcd6ff;background:var(--s2);box-shadow:inset 0 1px 0 var(--edge)}
-.rute .ico{width:30px;height:30px} .rute img{border-radius:16px}
-.rute i{position:absolute;left:-7px;top:-7px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:650;font-size:15px;line-height:1;color:var(--ink-dark);background:linear-gradient(180deg,#efecff,#c3b8ff);box-shadow:0 0 0 3px var(--ground-2)}
-.steg b{display:block;font-size:19px;line-height:1.22;text-wrap:balance} .steg b span{white-space:nowrap} .steg p{margin-top:3px;text-wrap:pretty;font-size:16px;color:var(--ink-2)}
-.steg .btn{min-height:48px;margin-top:10px;font-size:17px} .steg .klar .rute{color:var(--health)}
-a.btn{text-decoration:none;color:var(--ink)}
-.kort{padding:20px;border-radius:var(--r-l);background:var(--s1);box-shadow:inset 0 1px 0 var(--edge)} .kort h2{font-size:var(--t-h)}
-.vite{list-style:none;padding:0;margin-top:14px;display:grid;gap:14px;font-size:16px;line-height:1.4;color:var(--ink-2)} .vite b{display:block;color:var(--ink)}
-.qr{display:flex;flex-wrap:wrap;gap:18px;align-items:center} .qr figure{flex:none;width:136px;padding:12px;border-radius:16px;background:#fff} .qr div{flex:1 1 150px} .qr p{margin:4px 0 12px;font-size:16px;color:var(--ink-2)} .qr .btn{min-height:48px;font-size:17px;background:var(--s2)}
-.bunn{text-align:center;font-size:15px;color:var(--ink-2)} .bunn .btn{margin-bottom:10px}
-.pc .qr{order:-1}
-@media (min-width:440px){.sk{top:calc(var(--safe-t) + 60px)} .sk-h{top:calc(var(--safe-t) + 44px)}}
-@media (max-width:350px){.steg li{gap:14px} .topp h1{font-size:31px} .sk{width:112px}}
-</style>
+<script>/* åpnes siden fra ikonet på hjemskjermen, går den rett til appen */ if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./'); else location.replace('./invitasjon' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=invitasjon"></noscript>
 </head>
 <body>
-<div class="himmel" aria-hidden="true"><img class="sk sk-v" src="img/cloud_a_night.webp" alt=""><img class="sk sk-h" src="img/cloud_b_night.webp" alt=""></div>
-<main class="ark">
-  <header class="topp"><img class="maane" src="img/moon.webp" alt=""><h1>Få Babylogg på telefonen</h1><p>Gratis, uten konto, og ingen fil å laste ned. Det tar ett minutt.</p></header>
-  <div class="valg" role="group" aria-label="Hvilken telefon har du?"><button type="button" data-vis="iphone">iPhone</button><button type="button" data-vis="android">Android</button></div>
-  <button type="button" class="btn btn--main" id="installer" hidden>Installer Babylogg</button>
-  <ol class="steg" id="s-iphone">
-    <li id="i-start"><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg><i>1</i></span><div><b>Åpne siden i Chrome</b><p>Safari går også bra, med de samme stegene.</p><a class="btn btn--line" id="i-chrome" href="googlechromes://jredigest.github.io/babylogg/last-ned" hidden>Åpne i Chrome</a></div></li>
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v7A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16M12 14.5v-11M8.5 7 12 3.5 15.5 7"/></svg><i>2</i></span><div><b>Trykk på Del</b><p>Firkanten med pil opp, rett ved adressefeltet.</p></div></li>
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/></svg><i>3</i></span><div><b>Velg «Legg til på <span>Hjem-skjerm»</span></b><p>Rull litt ned i listen om du ikke ser den.</p></div></li>
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19.2 7.4"/></svg><i>4</i></span><div><b>Trykk «Legg til»</b><p>Ser du en bryter for nettapp, lar du den stå på.</p></div></li>
-    <li><span class="rute"><img src="img/icon-192.png" alt="" width="64" height="64"><i>5</i></span><div><b>Åpne Babylogg fra det nye ikonet</b><p>Loggfør bare der. Det du fører i nettleseren, følger ikke med.</p></div></li>
-  </ol>
-  <ol class="steg" id="s-android">
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg><i>1</i></span><div><b>Åpne siden i Chrome</b><p>Da ser du kanskje knappen «Installer Babylogg» her. Den gjør resten.</p></div></li>
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3.4"><path d="M12 5.5h.01M12 12h.01M12 18.5h.01"/></svg><i>2</i></span><div><b>Trykk på de tre prikkene</b><p>Til høyre for adressefeltet.</p></div></li>
-    <li><span class="rute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7.5v7M9 11.8l3 3 3-3"/></svg><i>3</i></span><div><b>Velg «Legg til på startskjermen»</b><p>Trykk så «Installer».</p></div></li>
-    <li><span class="rute"><img src="img/icon-192.png" alt="" width="64" height="64"><i>4</i></span><div><b>Åpne Babylogg fra det nye ikonet</b><p>Så er du i gang.</p></div></li>
-  </ol>
-  <section class="kort"><h2>Greit å vite</h2><ul class="vite">
-    <li><b>Loggen ligger bare på telefonen</b>Den sendes ikke til noen, og hver telefon har sin egen.</li>
-    <li><b>Ta en kopi av og til</b>Trykk på Informasjon i appen, og så Sikkerhetskopi. Slettes appen, er loggen borte.</li>
-    <li><b>Den virker uten nett</b>Bare den første gangen du åpner ikonet, må du ha nett.</li>
-    <li><b>Er du i tvil om barnet?</b>Ring 116 117, eller 113 ved fare for liv. Rådene i appen er ikke lest av helsepersonell.</li>
-  </ul></section>
-  <section class="kort qr"><figure><svg role="img" aria-label="QR-kode til denne siden" viewBox="0 0 33 33"><path stroke="#15123a" d="M0 0.5h7m1 0h1m1 0h1m1 0h2m2 0h1m1 0h3m2 0h1m2 0h7m-33 1h1m5 0h1m2 0h2m2 0h2m7 0h1m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m3 0h5m3 0h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m1 0h1m1 0h1m2 0h1m3 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h5m1 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h2m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-23 1h2m1 0h1m1 0h2m1 0h1m1 0h4m-23 1h7m1 0h1m1 0h1m2 0h4m2 0h1m1 0h1m1 0h1m2 0h2m3 0h1m-31 1h1m1 0h2m1 0h2m2 0h1m7 0h2m2 0h1m2 0h2m1 0h2m1 0h1m-29 1h4m2 0h1m1 0h4m2 0h1m1 0h3m1 0h1m3 0h1m1 0h2m-32 1h1m1 0h2m5 0h2m1 0h2m1 0h1m2 0h1m2 0h1m4 0h1m1 0h3m1 0h1m-32 1h1m1 0h1m2 0h1m2 0h3m1 0h2m3 0h2m2 0h1m1 0h2m1 0h3m1 0h2m-33 1h3m1 0h2m1 0h2m3 0h1m4 0h5m1 0h1m1 0h2m4 0h2m-32 1h3m2 0h1m1 0h1m1 0h7m1 0h1m2 0h2m2 0h2m2 0h3m-27 1h1m3 0h1m1 0h1m1 0h2m1 0h1m1 0h6m1 0h3m1 0h2m-31 1h1m3 0h4m2 0h4m1 0h3m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m-31 1h1m5 0h1m1 0h3m1 0h1m4 0h5m2 0h2m1 0h2m1 0h1m-33 1h2m1 0h1m1 0h5m1 0h3m1 0h4m1 0h2m4 0h3m1 0h1m-28 1h1m1 0h1m2 0h3m1 0h3m4 0h4m2 0h1m1 0h4m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h3m3 0h1m3 0h3m3 0h1m1 0h2m1 0h3m-30 1h1m1 0h1m1 0h1m3 0h2m1 0h1m1 0h2m3 0h6m2 0h1m2 0h1m2 0h1m-33 1h1m4 0h2m3 0h2m5 0h2m1 0h1m5 0h4m1 0h1m-32 1h1m4 0h1m1 0h1m4 0h1m1 0h1m5 0h4m2 0h2m2 0h2m-32 1h1m1 0h1m3 0h2m3 0h4m1 0h4m2 0h7m2 0h2m-25 1h1m3 0h1m3 0h2m1 0h4m1 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m1 0h1m1 0h3m5 0h1m4 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m1 0h3m1 0h4m1 0h6m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m4 0h1m4 0h2m2 0h1m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h3m1 0h1m1 0h2m2 0h1m2 0h2m2 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m3 0h1m2 0h2m1 0h4m1 0h1m-30 1h1m5 0h1m1 0h3m2 0h2m5 0h2m3 0h2m1 0h3m-31 1h7m4 0h5m2 0h1m4 0h2m2 0h1m3 0h1"/></svg></figure><div><h2>Skann koden</h2><p>Da åpnes denne siden på en annen telefon.</p><button type="button" class="btn btn--quiet" id="kopier">Kopier lenken</button></div></section>
-  <p class="bunn"><a class="btn btn--quiet" href="./">Se på appen først</a>Når du skal loggføre, gjør du det fra ikonet.</p>
+<main class="ark" style="padding-top:max(40px,var(--safe-t))">
+  <p class="bunn">Denne adressen er flyttet.</p>
+  <a class="btn btn--main" href="invitasjon">Gå til invitasjonen</a>
 </main>
-<script>
-(() => {
-  const ADR = 'https://jredigest.github.io/babylogg/last-ned', ua = navigator.userAgent, $ = s => document.querySelector(s);
-  const iphone = /iPhone|iPad|iPod/.test(ua) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, android = /Android/.test(ua);
-  const vis = hva => { for (const k of ['iphone', 'android']) { $('#s-' + k).hidden = k !== hva; $(`[data-vis=${k}]`).setAttribute('aria-pressed', k === hva); } $('#installer').hidden = !(tilbud && hva === 'android'); };
-  let tilbud = null; for (const b of document.querySelectorAll('[data-vis]')) b.onclick = () => vis(b.dataset.vis);
-  vis(android ? 'android' : 'iphone'); if (!iphone && !android) document.documentElement.classList.add('pc');
-  if (iphone && /CriOS/.test(ua)) { const s = $('#i-start'); s.classList.add('klar'); s.querySelector('b').textContent = 'Du er i Chrome'; s.querySelector('p').textContent = 'Da er første steg gjort.'; s.querySelector('.ico').innerHTML = '<path d="m5 12.5 4.6 4.6L19.2 7.4"/>'; }
-  else if (iphone) $('#i-chrome').hidden = false;
-  /* Android: Chrome gir fra seg sin egen installering, så én knapp er nok */
-  addEventListener('beforeinstallprompt', e => { if (!android) return; e.preventDefault(); tilbud = e; vis('android'); });
-  $('#installer').onclick = () => { tilbud?.prompt(); };
-  addEventListener('appinstalled', () => { tilbud = null; $('#installer').hidden = true; });
-  $('#kopier').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(ADR); b.textContent = 'Lenken er kopiert'; } catch { b.textContent = ADR.slice(8); } setTimeout(() => { b.textContent = 'Kopier lenken'; }, 4000); };
-})();
-</script>
 </body>
 </html>

@@ -92,14 +92,16 @@ function etterHTML() {
   return `${overskrift('etter', 'Etterpå')}<ul class="ko-boks ko-etter" data-k="l">${rad('data-logg="avtale"', 'calendar', 'Ny avtale')}${rad('data-ko="mlm"', 'bottle', 'Endre avtalt mengde per måltid', !klar() ? '' : +BL.I.mlm > 0 ? `Nå ${esc(ml(+BL.I.mlm))}` : 'Ikke satt')}${rad('data-ko="rapport"', 'chart', 'Åpne rapporten')}${rad('data-ko="kopier"', 'note', 'Kopier oppsummeringen')}</ul>`;
 }
 const LK = 'bl-kontroll', K = { svar: {}, fort: {}, ny: '' }, sp = id => BL.finn('sporsmal/' + id);
-const lesK = () => { let x = null; try { x = JSON.parse(localStorage.getItem(LK) || 'null'); } catch {} return x && typeof x === 'object' ? { svar: { ...x.svar }, fort: { ...x.fort }, ny: String(x.ny || '') } : { svar: {}, fort: {}, ny: '' }; };
+/* barn 2 har sitt eget felt for nytt spørsmål, og svar telles bare for barnet de gjelder */
+const nyN = n => n === 2 ? 'ny2' : 'ny', eget = id => { if (!BL.tvil) return true; const b = BL.barnAv(sp(id) || K.svar[id]?.g); return b === 'b' || b === BL.barn; };
+const lesK = () => { let x = null; try { x = JSON.parse(localStorage.getItem(LK) || 'null'); } catch {} return x && typeof x === 'object' ? { svar: { ...x.svar }, fort: { ...x.fort }, ny: String(x.ny || ''), ...(x.ny2 ? { ny2: String(x.ny2) } : {}) } : { svar: {}, fort: {}, ny: '' }; };
 function taInn(x) {
   for (const id in x?.svar || {}) { const d = x.svar[id]; if (typeof d?.txt === 'string' && !(K.svar[id]?.naar >= d.naar)) K.svar[id] = { ...d, kjent: Array.isArray(d.kjent) ? d.kjent.map(String) : [] }; }
-  for (const id in x?.fort || {}) { const f = x.fort[id]; if (typeof f?.txt === 'string' && Date.now() - f.naar < DAY) K.fort[id] ??= { txt: f.txt, naar: +f.naar }; } if (x?.ny) K.ny ||= String(x.ny);
+  for (const id in x?.fort || {}) { const f = x.fort[id]; if (typeof f?.txt === 'string' && Date.now() - f.naar < DAY) K.fort[id] ??= { txt: f.txt, naar: +f.naar }; } if (x?.ny) K.ny ||= String(x.ny); if (x?.ny2) K.ny2 ||= String(x.ny2);
 }
 function husk(del, id) {
-  try { const x = lesK(); if (del === 'ny') x.ny = K.ny; else if (K[del][id]) x[del][id] = K[del][id]; else delete x[del][id];
-    if (x.ny || Object.keys(x.svar).length || Object.keys(x.fort).length) localStorage.setItem(LK, JSON.stringify(x)); else localStorage.removeItem(LK); } catch {}
+  try { const x = lesK(); if (del === 'ny' || del === 'ny2') x[del] = K[del]; else if (K[del][id]) x[del][id] = K[del][id]; else delete x[del][id];
+    if (!x.ny2) delete x.ny2; if (x.ny || x.ny2 || Object.keys(x.svar).length || Object.keys(x.fort).length) localStorage.setItem(LK, JSON.stringify(x)); else localStorage.removeItem(LK); } catch {}
 }
 const glem = (del, id) => { if (K[del][id]) { delete K[del][id]; husk(del, id); } };
 taInn(lesK());
@@ -134,7 +136,7 @@ async function send(id, beggeSvarte = false) {
 }
 const leggInn = id => iTur(id, async () => {
   const d = K.svar[id]; if (!d || !d.g || sp(id)) return true; const mitt = rens(d.txt), { svar, svt, ...g } = d.g, o = { ...g, ...(mitt ? { ok: true, svar: mitt, svt: loc(Date.now()) } : {}) };
-  if (!await BL.add(o, 'Spørsmålet er lagt inn igjen.', 'sporsmal', 'sporsmal/' + id)) return false; d.g = o; d.kjent = [...d.kjent, mitt]; d.ferdig = d.sendt = true; delete d.feil; husk('svar', id); return true;
+  const n = BL.barnAv(d.g); if (!await BL.som(n === 'b' ? BL.barn : n, () => BL.add(o, 'Spørsmålet er lagt inn igjen.', 'sporsmal', 'sporsmal/' + id))) return false; d.g = o; d.kjent = [...d.kjent, mitt]; d.ferdig = d.sendt = true; delete d.feil; husk('svar', id); return true;
 });
 async function forkast(id) { const d = K.svar[id]; if (d && !sp(id) && await ui.ask('Forkaste svaret?', `«${rens(d.txt).length > 120 ? rens(d.txt).slice(0, 120) + ' …' : rens(d.txt)}» blir borte fra denne telefonen.`, 'Forkast') && K.svar[id] === d && !sp(id)) { glem('svar', id); tegn(); } }
 function taMed(id) { const q = sp(id), f = K.fort[id]; if (!q || !f || K.svar[id]) return; const deres = rens(q.svar); K.svar[id] = { txt: foran(deres, f.txt), g: BL.strip(q), kjent: [deres], naar: Date.now() }; glem('fort', id); K.svar[id].ferdig = true; iTur(id, () => send(id, !!deres)); }
@@ -182,7 +184,7 @@ function tegnRad(id) {
 function tegnSpm() {
   const alt = klar(), her = new Set(alt ? BL.Q.map(q => q.id) : []), P = S.plass;
   if (alt) for (const q of BL.Q) if (!P.has(q.id)) P.set(q.id, q.ok && !K.svar[q.id] ? { bes: true, n: String(q.svt || q.t || '') } : { bes: false, n: String(q.t || '~') });
-  for (const id in K.svar) if (!P.has(id)) P.set(id, { bes: false, n: String(K.svar[id].g?.t || '~') });
+  for (const id in K.svar) if (!P.has(id) && eget(id)) P.set(id, { bes: false, n: String(K.svar[id].g?.t || '~') });
   if (alt) for (const id of [...P.keys()]) if (!her.has(id) && !K.svar[id] && S.skriver !== id) { P.delete(id); S.rader.get(id)?.li.remove(); S.rader.delete(id); }
   const liste = bes => [...P].filter(([, p]) => p.bes === bes).sort(([, a], [, b]) => (a.n < b.n ? -1 : a.n > b.n ? 1 : 0) * (bes ? -1 : 1)).map(([id]) => id), apne = liste(false), besvart = liste(true);
   for (const [ul, l] of [[S.$('.ko-apne'), apne], [S.$('.ko-besvarte'), besvart]]) { l.forEach((id, i) => { if (!S.rader.has(id)) S.rader.set(id, nyRad(id)); const li = S.rader.get(id).li; if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); tegnRad(id); }); ul.hidden = !l.length; }
@@ -192,9 +194,10 @@ function tegnSpm() {
 let legger = false;
 async function nyttSporsmal() {
   const t = S.$('.ko-ny textarea'), txt = t.value.replace(/\s+/g, ' ').trim().slice(0, 300); if (!txt) return t.focus(); if (legger) return;
-  if (BL.Q.some(q => String(q.txt).trim() === txt)) ui.toast('Det spørsmålet står der allerede.');
-  else { legger = true; try { if (!await BL.add({ txt, ok: false, t: loc(Date.now()) }, 'Spørsmålet er lagt til.', 'sporsmal')) return; } finally { legger = false; } }
-  if (t.value.replace(/\s+/g, ' ').trim().slice(0, 300) === txt) { K.ny = ''; husk('ny'); settFelt(t, ''); } tegn();
+  const n = S.barn, k = nyN(n);
+  if (BL.som(n, () => BL.Q.some(q => String(q.txt).trim() === txt))) ui.toast('Det spørsmålet står der allerede.');
+  else { legger = true; try { if (!await BL.som(n, () => BL.add({ txt, ok: false, t: loc(Date.now()) }, 'Spørsmålet er lagt til.', 'sporsmal'))) return; } finally { legger = false; } }
+  if (t.value.replace(/\s+/g, ' ').trim().slice(0, 300) === txt) { K[k] = ''; husk(k); settFelt(t, ''); } tegn();
 }
 function tekst(naa = Date.now()) {
   const h = avtalen(), a = alderen(), o = [`${navnet()}, kontroll ${BL.dato(naa, { day: 'numeric', month: 'long', year: 'numeric' })} kl. ${BL.hm(naa)}`], { x, f, mot } = vekten(naa, true), T = maalinger(naa);
@@ -207,7 +210,7 @@ function tekst(naa = Date.now()) {
   return o.join('\n');
 }
 async function kopier() {
-  const t = tekst(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {} if (ok) return ui.toast('Kopiert. Lim inn i en melding.');
+  const t = BL.som(S.barn, () => tekst()); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {} if (ok) return ui.toast('Kopiert. Lim inn i en melding.');
   const el = ui.sheet({ id: 'ko-tekst', title: 'Oppsummering', klasse: 'ko-tark', over: true, body: `<div class="sheet-body"><p class="merk">${ikon('info')}<span>Kopiering er sperret her. Hold på teksten for å kopiere den, eller les den opp.</span></p><textarea class="felt ko-tekst" readonly aria-label="Oppsummering"></textarea></div>`, foot: `<div class="fot"><button type="button" class="btn btn--main" data-ko="igjen">${ikon('copy')}<span>Prøv å kopiere</span></button></div>` });
   const a = el.querySelector('textarea'); a.value = t; el.querySelector('[data-ko]').onclick = async () => { a.focus({ preventScroll: true }); a.select(); let u = false; try { u = document.execCommand('copy'); } catch {} if (!u) try { await navigator.clipboard.writeText(t); u = true; } catch {} ui.toast(u ? 'Kopiert. Lim inn i en melding.' : 'Kopiering er sperret i denne visningen.'); };
 }
@@ -217,7 +220,8 @@ function staa(gjor) {
 }
 const DEL = { hvem: hvemHTML, vekt: vektHTML, dogn: dognHTML, temp: tempHTML, prove: proveHTML, etter: etterHTML };
 const merkApen = (d, s) => { s.apne[d.classList.contains('ko-bes') ? 'bes' : d.dataset.k === 'prover' ? 'prove' : 'veid'] = d.open; };
-function tegn() {
+function tegn() { BL.som(S?.barn ?? BL.barn, tegnArket); }
+function tegnArket() {
   S?.el?.querySelectorAll('details').forEach(d => merkApen(d, S));
   if (!S) return; const naa = Date.now(), alt = klar(), hvorfor = alt || /^Henter/.test(BL.mangler || BL.status) ? '' : BL.mangler || BL.status, b = ark.contains(S.el) && S.$('[data-del=vekt]').clientWidth; if (b) S.W = b - 36;
   trygt('arket', () => staa(() => {
@@ -237,16 +241,19 @@ function synlig() {
   if (til > bunn) ark.scrollTop += til - bunn; else if (fra < topp) ark.scrollTop -= topp - fra;
 }
 function slipp() { const id = S?.skriver; if (id) { S.skriver = ''; lagre(id); } }
-function aapne({ avtale = '', topp = 0, apne = {} } = {}) {
-  const s = { avt: String(avtale || ''), plass: new Map(), rader: new Map(), skriver: '', apne: { ...apne }, topp: +topp || 0, W: 0, slutt: [] };
-  const el = s.el = ui.sheet({ id: 'kontroll', title: 'Kontroll', klasse: 'ko-ark', onClose: () => lukket(s), body: `<div class="sheet-body ko" data-over><p class="merk ko-mangler" role="status" hidden>${ikon('info')}<span></span></p>
+function aapne({ avtale = '', topp = 0, apne = {}, barn } = {}) {
+  if (BL.tvil) { const a = avtale && BL.finn('avtaler/' + avtale), n = barn || (a && BL.barnAv(a) !== 'b' ? BL.barnAv(a) : 0); if (n) BL.velgBarn(n); }
+  const s = { barn: BL.barn, avt: String(avtale || ''), plass: new Map(), rader: new Map(), skriver: '', apne: { ...apne }, topp: +topp || 0, W: 0, slutt: [] };
+  const el = s.el = ui.sheet({ id: 'kontroll', title: BL.tvil ? 'Kontroll, ' + BL.barnNavn(s.barn) : 'Kontroll', klasse: 'ko-ark', onClose: () => lukket(s), body: `<div class="sheet-body ko" data-over><p class="merk ko-mangler" role="status" hidden>${ikon('info')}<span></span></p>
     <div class="ko-hvem" data-del="hvem"></div>${['vekt', 'dogn', 'temp', 'prove'].map(k => `<section class="ko-del" data-del="${k}" aria-labelledby="ko-t-${k}"></section>`).join('')}
     <section class="ko-del" aria-labelledby="ko-t-spor"><h3 id="ko-t-spor">Spørsmål</h3><p class="ko-ingen"></p><ul class="ko-apne" hidden></ul><form class="ko-ny" novalidate><div class="ko-voks"><textarea id="ko-ny" rows="1" maxlength="300" enterkeyhint="done" aria-label="Nytt spørsmål" placeholder="Nytt spørsmål"></textarea></div><button class="ko-pluss" aria-label="Legg til spørsmålet">${ikon('plus')}</button></form>
       <details class="ko-fold ko-bes" hidden><summary><span></span>${ikon('down')}</summary><ul class="ko-besvarte"></ul></details></section>
     <section class="ko-del" data-del="etter" aria-labelledby="ko-t-etter"></section></div>` });
+  /* får ikke navnet plass ved siden av krysset, står det bare i arket */
+  if (BL.tvil) { el.dataset.barn = s.barn; const h = el.querySelector('#sheet-t'); if (el.querySelector('[data-lukk]').getBoundingClientRect().left - h.getBoundingClientRect().right < 8) h.textContent = 'Kontroll'; }
   s.$ = q => el.querySelector(q); S = s; const idAv = t => t.closest('.ko-sp')?.dataset.id, felt = t => t.tagName === 'TEXTAREA' && idAv(t);
-  s.$('.ko-bes').open = !!s.apne.bes; const ny = s.$('#ko-ny'); ny.value = K.ny; voks(ny);
-  el.addEventListener('input', e => { const t = e.target, id = felt(t); if (t.tagName !== 'TEXTAREA') return; voks(t); if (id) { s.skriver = id; skriver(id, t.value); tegnRad(id); } else { K.ny = t.value; husk('ny'); } synlig(); });
+  s.$('.ko-bes').open = !!s.apne.bes; const ny = s.$('#ko-ny'); ny.value = K[nyN(s.barn)] || ''; voks(ny);
+  el.addEventListener('input', e => { const t = e.target, id = felt(t); if (t.tagName !== 'TEXTAREA') return; voks(t); if (id) { s.skriver = id; skriver(id, t.value); tegnRad(id); } else { K[nyN(s.barn)] = t.value; husk(nyN(s.barn)); } synlig(); });
   el.addEventListener('focusin', e => { const id = felt(e.target); if (id) s.skriver = id; if (e.target.tagName === 'TEXTAREA') setTimeout(synlig, 80); });
   el.addEventListener('focusout', e => { const id = felt(e.target); if (!id) return; if (s.skriver === id) s.skriver = ''; if (K.svar[id]) lagre(id); else tegn(); });
   el.addEventListener('change', e => { if (e.target.dataset.ko === 'hak') { s.skriver = ''; kryss(idAv(e.target), e.target.checked); } });
@@ -265,7 +272,7 @@ function lukket(s) {
   if (ligger()) setTimeout(() => BL.fire('render'));
 }
 ui.form('kontroll', rad => aapne({ avtale: rad?.avtale }));
-const ligger = () => klar() ? Object.keys(K.svar).filter(id => { const t = rens(K.svar[id].txt), q = sp(id); return q ? t !== rens(q.svar) : !!t; }).length : 0;
+const ligger = () => klar() ? Object.keys(K.svar).filter(eget).filter(id => { const t = rens(K.svar[id].txt), q = sp(id); return q ? t !== rens(q.svar) : !!t; }).length : 0;
 function kort() {
   const h = BL.kontrollNaa(), n = ligger(); if (!h && !n) return ''; const s = h ? BL.SLAG[h.k] || BL.SLAG.an : BL.SLAG.sp, u = [h ? [avtaleTid(h), h.avt?.sted].filter(Boolean).join(', ') : '', n ? `${n === 1 ? 'Ett svar' : n + ' svar'} er ikke lagret ennå` : ''].filter(Boolean);
   return `<section class="card ko-kort" aria-label="Kontroll"><div class="ko-kort-i"><span class="ring" style="--hue:var(${s[2]})">${bilde(s[1])}</span><div><h3>${esc(h ? h.t : 'Kontroll')}</h3>${u.map(t => `<p>${esc(t)}</p>`).join('')}</div></div><button type="button" class="btn btn--line" data-logg="kontroll">Åpne kontroll</button></section>`;
@@ -273,7 +280,7 @@ function kort() {
 BL.kontroll = { kort };
 BL.on('render', oppdater); BL.on('tick', oppdater); BL.on('status', oppdater); addEventListener('resize', () => { tegn(); synlig(); });
 document.addEventListener('visibilitychange', () => { const id = document.hidden && S?.skriver; if (id && K.svar[id]) lagre(id); });
-BL.hot('kontroll', () => S || K.ny || Object.keys(K.svar).length ? { aapen: !!S, over: !!S && !ark.contains(S.el), avtale: S?.avt || '', topp: S && ark.contains(S.el) ? ark.scrollTop : 0, apne: S?.apne, kladd: K } : undefined, d => {
+BL.hot('kontroll', () => S || K.ny || K.ny2 || Object.keys(K.svar).length ? { aapen: !!S, barn: BL.tvil ? S?.barn : undefined, over: !!S && !ark.contains(S.el), avtale: S?.avt || '', topp: S && ark.contains(S.el) ? ark.scrollTop : 0, apne: S?.apne, kladd: K } : undefined, d => {
   taInn(d?.kladd); if (!d?.aapen) return; if (!d.over) return aapne(d);
   const igjen = () => { if (ui.ark) return; ark.removeEventListener('close', igjen); aapne(d); }; ark.addEventListener('close', igjen); setTimeout(igjen, 400);
 });

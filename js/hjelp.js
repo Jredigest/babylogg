@@ -94,7 +94,7 @@ const valgt = () => MEST[BL.I.ern] ? BL.I.ern : '';
 function mestHTML() {
   const e = valgt(), r = BL.dogn(), knapp = (v, c) => `<button type="button" class="chip${e === v ? ' is-on' : ''}" data-ern="${v}" data-f="ern-${v}" aria-pressed="${e === v}"><span><i class="${c}"></i>${stor(MEST[v])}</span></button>`;
   if (e && !endrer) return `<div class="hj-mest hj-mest--valgt"><p><i class="${e === 'mm' ? 'mm' : 'er'}"></i>Dose for mest ${MEST[e]}</p><button type="button" class="lenke hj-mer" data-endre data-f="endre">Endre</button></div>`;
-  return `<div class="hj-mest"><h3 id="hj-mest-t">Hva får babyen mest av?</h3>${r.ml ? `<p class="soft">Siste døgn: ${BL.pct(r)}${NB}% morsmelk.${r.br ? ' Amming kommer i tillegg.' : ''}</p>` : ''}<div class="chips" role="group" aria-labelledby="hj-mest-t">${knapp('mm', 'mm')}${knapp('mme', 'er')}</div></div>`;
+  return `<div class="hj-mest"><h3 id="hj-mest-t">Hva får ${BL.tvil ? 'barna' : 'babyen'} mest av?</h3>${r.ml ? `<p class="soft">Siste døgn: ${BL.pct(r)}${NB}% morsmelk.${r.br ? ' Amming kommer i tillegg.' : ''}</p>` : ''}<div class="chips" role="group" aria-labelledby="hj-mest-t">${knapp('mm', 'mm')}${knapp('mme', 'er')}</div></div>`;
 }
 function draapeHTML(d) {
   const e = valgt(), g = BL.gitt(d.k), s = BL.drStart(d), foer = s == null || Date.now() < s, antall = e ? BL.dose(d.k, e) : `${BL.dose(d.k, 'mm')} eller ${BL.dose(d.k, 'mme')}`, kl = g && String(g.t).slice(11, 16);
@@ -107,7 +107,7 @@ function draapeHTML(d) {
 const draaperHTML = () => venter() ? '' : `${valgt() ? '' : mestHTML()}${BL.DR.map(draapeHTML).join('')}${valgt() ? mestHTML() : ''}`;
 async function velgMest(v) {
   const for_ = valgt() || null; endrer = false; if (v === for_) return tegnDraaper();
-  if (await BL.innstill({ ern: v })) BL.say(`Dosene viser nå mest ${MEST[v]}.`, () => BL.innstill({ ern: for_ })); tegnDraaper();
+  const n = BL.barn; if (await BL.innstill({ ern: v })) BL.say(`Dosene viser nå mest ${MEST[v]}.`, () => BL.innstill({ ern: for_ }, n)); tegnDraaper();
 }
 async function gi(k) { if (gir[k]) return; gir[k] = 1; try { await BL.giDraper(k); } finally { delete gir[k]; } }
 
@@ -135,25 +135,25 @@ function datoHTML(n) {
   return `<time class="hj-dato" datetime="${loc(n.d).slice(0, 10)}"><span class="vh">${datoOrd(n)}, </span><b class="num" aria-hidden="true">${n.d.getDate()}${spenn && a === b ? '–' + n.e.getDate() : '.'}</b><span aria-hidden="true">${a}${spenn && a !== b ? `–${n.e.getDate()}. ${b}` : ''}</span></time>`;
 }
 const klOrd = h => h.kl ? ` kl.${NB}${h.kl}` : '';
-const UTEN = '<span class="hj-dato"></span>', HENVIS = 'Legg inn fødselsdatoen under «Om babyen», så regnes datoene ut her.', SLUTT = 'Første år er over. Helsestasjonen kaller inn videre.', TIMENE = 'Helsestasjonen setter de nøyaktige timene.';
+const UTEN = '<span class="hj-dato"></span>', HENVIS = () => `Legg inn fødselsdatoen under «${BL.omArket()}», så regnes datoene ut her.`, SLUTT = 'Første år er over. Helsestasjonen kaller inn videre.', TIMENE = 'Helsestasjonen setter de nøyaktige timene.';
 
  
 function kommerHTML() {
   if (venter()) return ''; if (ikkeHentet()) return '<p class="pad soft">Loggen er ikke hentet. Datoene vises her når den er på plass.</p>'; const p = plan();
-  const uten = p?.T ? '' : `<div class="pad"><p class="merk">${ikon('info')}<span>${HENVIS}</span></p><button type="button" class="btn btn--quiet hj-luft" data-logg="innst">Åpne «Om babyen»</button></div>`; if (!p?.kommer.length && uten) return uten;
+  const uten = p?.T ? '' : `<div class="pad"><p class="merk">${ikon('info')}<span>${HENVIS()}</span></p><button type="button" class="btn btn--quiet hj-luft" data-logg="innst">Åpne «${BL.omArket()}»</button></div>`; if (!p?.kommer.length && uten) return uten;
   if (!p.kommer.length) return `<p class="pad soft">${SLUTT}</p>`;
   const rad = (e, n, i) => { const [navn, b, farge] = SLAG[e.k]; return `<li><button type="button" class="row hj-kom" ${e.avt ? `data-rad="avtaler/${esc(e.avt.id)}"` : 'data-logg="kommer"'}>${i ? UTEN : datoHTML(n)}${ring(b, farge)}<span class="row-main"><b>${esc(e.t)}</b><span><span class="vh">${navn}, </span>${naarOrd(n)}${klOrd(e)}${e.avt?.sted ? ', ' + esc(e.avt.sted) : ''}</span></span></button></li>`; };
   return `${uten}<ol class="log">${p.kommer.filter((n, i) => i < 3 || n.rader.some(h => h.avt)).slice(0, 5).map(n => n.rader.map((e, i) => rad(e, n, i)).join('')).join('')}</ol><p class="hj-fotnote">${TIMENE}</p>`;
 }
 const forklaring = p => (p.uker ? `Vaksinene følger fødselsdatoen. Utvikling følger korrigert alder, regnet fra termin ${p.sikker ? dato(p.T) : `rundt ${dato(p.T)}. Bruk terminen fra ultralyden hvis dere har den`}. Utviklingspunktene er vanlige aldre, ikke frister. ` : 'Vaksiner og utvikling regnes fra fødselsdatoen. ') + TIMENE
-  + (BL.I.tidlig == null && !BL.I.termin ? ' Kom babyen for tidlig, legger dere inn termin under <button type="button" class="hj-i-tekst" data-logg="innst">«Om babyen»</button>.' : '');
+  + (BL.I.tidlig == null && !BL.I.termin ? ` Kom babyen for tidlig, legger dere inn termin under <button type="button" class="hj-i-tekst" data-logg="innst">«${BL.omArket()}»</button>.` : '');
  
 const egetHTML = h => [h.avt?.sted && esc(h.avt.sted), h.plan && h.avt?.txt && ord(h.avt.txt)].filter(Boolean).map(t => `<p class="avt-sted">${t}</p>`).join('');
  
 const gjorHTML = h => { const b = h.avt ? [`data-rad="avtaler/${esc(h.avt.id)}"`, 'Endre'] : h.k === 'sp' ? [`data-ferdig="${esc(h.id)}"`, 'Ferdig'] : ['hs', 'vx', 'sy'].includes(h.k) && !h.hs ? [`data-tid="${esc(h.id)}"`, 'Sett tid'] : null; return b ? `<div class="avt-gjor"><button type="button" class="hend-tid" ${b[0]} data-f="${esc(h.id)}" aria-label="${b[1]}: ${esc(h.t)}">${b[1]}</button></div>` : ''; };
 function planHTML() {
   if (!BL.live) return `<p class="merk">${ikon('info')}<span>Loggen er ikke hentet. Datoene vises her når den er på plass.</span></p>`;
-  const p = plan(), ny = `<button type="button" class="btn btn--line avt-ny" data-logg="avtale" data-f="ny">${ikon('plus')}Ny avtale</button>`, uten = p?.T ? '' : `<p class="merk">${ikon('info')}<span>${HENVIS}</span></p><button type="button" class="btn btn--main hj-luft" data-logg="innst">Åpne «Om babyen»</button>`; if (!p) return ny + uten;
+  const p = plan(), ny = `<button type="button" class="btn btn--line avt-ny" data-logg="avtale" data-f="ny">${ikon('plus')}Ny avtale</button>`, uten = p?.T ? '' : `<p class="merk">${ikon('info')}<span>${HENVIS()}</span></p><button type="button" class="btn btn--main hj-luft" data-logg="innst">Åpne «${BL.omArket()}»</button>`; if (!p) return ny + uten;
   const lenke = a => a ? ` <a class="hj-lenke" href="${esc(a[0])}"${a[0][0] === '#' ? ' data-til' : ''}>${esc(a[1])}</a>` : ''; let aar = new Date().getFullYear();
   const rad = (e, n, i) => { const [navn, b, farge] = SLAG[e.k]; return `<li class="hj-pkt">${i ? UTEN : datoHTML(n)}${ring(b, farge)}<div><p class="hj-slag">${navn}${i ? '' : `, ${naarOrd(n)}`}${klOrd(e)}</p><h3>${esc(e.t)}</h3>${egetHTML(e)}${e.x ? `<p>${ord(e.x)}${lenke(e.a)}</p>` : ''}</div>${gjorHTML(e)}</li>`; };
   const punkt = n => { const y = n.d.getFullYear(), nytt = y !== aar; aar = y; return `${nytt ? `<li class="hj-aar num">${y}</li>` : ''}${n.rader.map((e, i) => rad(e, n, i)).join('')}`; };
@@ -335,22 +335,38 @@ const TALLFELT = 'type="text" inputmode="numeric" autocomplete="off"';
 const FELT = [[['navn', 'Navn', 'type="text" autocomplete="off" maxlength="40" placeholder="Babyen vår"'], ['fodt', 'Født', 'type="datetime-local"'], ['fvekt', 'Fødselsvekt', TALLFELT, 'g'], ['termin', 'Termin', 'type="date"'], ['kjonn', 'Jente eller gutt', [['', 'Ikke valgt'], ['j', 'Jente'], ['g', 'Gutt']]]],
   [['hver', 'Timer mellom måltidene', 'type="text" inputmode="decimal" autocomplete="off"', 'timer'], ['start', 'Fast måltid klokken', 'type="time"'], ['mlm', 'Avtalt mengde per måltid', TALLFELT + ' placeholder="Valgfritt"', 'ml']],
   [['tlf', 'Telefon til barsel', 'type="tel" autocomplete="off"']]];
-const verdi = k => { const v = BL.I[k]; if (v == null) return ''; if (k === 'fodt') { const d = BL.D(v); return isNaN(d) ? '' : loc(d); } return typeof v === 'number' ? String(v).replace('.', ',') : String(v); };
+const EGEN = ['navn', 'fodt', 'fvekt', 'kjonn', 'hver', 'start', 'mlm'], TO = /2$/, arver = k => (k === 'hver2' || k === 'start2') && BL.raa[k] == null;
+const verdi = k => { if (k === 'antall') return BL.raa.antall === 2 ? '2' : '1'; const v = BL.raa[arver(k) ? k.slice(0, -1) : k]; if (v == null) return ''; if (k.startsWith('fodt')) { const d = BL.D(v); return isNaN(d) ? '' : loc(d); } return typeof v === 'number' ? String(v).replace('.', ',') : String(v); };
+const uten = k => arver(k) ? kladd.felt[k.slice(0, -1)] ?? verdi(k) : verdi(k);
+const toValgt = () => (kladd.felt.antall ?? verdi('antall')) === '2', endret = () => Object.keys(kladd.felt).filter(k => toValgt() || !TO.test(k));
+const antallHTML = `<div class="seg hj-antallvalg" role="radiogroup" aria-label="Ett barn eller tvillinger" style="--n:2;--i:0">${[['1', 'Ett barn'], ['2', 'Tvillinger']].map(([v, n]) => `<label><input type="radio" name="hj-ant" value="${v}"><span>${n}</span></label>`).join('')}<i class="seg-thumb"></i></div>`;
+function grupperHTML() {
+  const gruppe = l => `<div class="hj-gruppe">${l.map(feltHTML).join('')}</div>`; if (!toValgt()) return FELT.map(gruppe).join('');
+  const alle = FELT.flat(), felt = k => alle.find(f => f[0] === k), hode = (n, h) => `<div class="hj-gruppe" role="group" aria-labelledby="hj-g${n}"><h3 class="hj-g-t" id="hj-g${n}">${h}</h3>`;
+  const barn = n => { const s = n === 2 ? '2' : ''; return hode(n, `${BL.tv.ikon(n)}<span>${esc(String(BL.raa['navn' + s] ?? '').trim() || `Baby ${n}`)}</span>`) + EGEN.map(k => { const [, navn, attr, enhet] = felt(k); return feltHTML([k + s, navn, k === 'navn' ? attr.replace('Babyen vår', `Baby ${n}`) : attr, enhet]); }).join('') + '</div>'; };
+  return barn(1) + barn(2) + hode(3, 'Felles for begge') + [felt('termin'), felt('tlf')].map(feltHTML).join('') + '</div>';
+}
  
 const GALT = { fvekt: 'Sjekk fødselsvekten. Skriv den i gram, for eksempel 3500.', hver: 'Timer mellom måltidene må være mellom 1 og 6.', mlm: 'Sjekk mengden per måltid. Den er i ml.', fodt: 'Fødselsdatoen er frem i tid.', termin: 'Sjekk terminen. Den passer ikke med fødselsdatoen.' };
 function les(k, s) {
-  s = s.trim(); if (!s) return [null]; if (k === 'fodt') return +BL.D(s) > Date.now() ? [null, GALT.fodt] : [s]; if (k === 'termin') { const f = kladd.felt.fodt || BL.I.fodt; return !f || BL.tilTermin(f, s) != null ? [s] : [null, GALT.termin]; } if (!GALT[k]) return [s];
+  s = s.trim(); if (k === 'antall') return [s === '2' ? 2 : null]; k = k.replace(TO, '');
+  if (!s) return [null]; if (k === 'fodt') return +BL.D(s) > Date.now() ? [null, GALT.fodt] : [s]; if (k === 'termin') { const f = [kladd.felt.fodt || BL.raa.fodt, toValgt() && (kladd.felt.fodt2 || BL.raa.fodt2)].filter(Boolean); return f.every(x => BL.tilTermin(x, s) != null) ? [s] : [null, GALT.termin]; } if (!GALT[k]) return [s];
   let n = num(s); if (k === 'fvekt' && n != null) n = Math.round(n < 20 ? n * 1000 : n);
   return n != null && { fvekt: n >= 500 && n <= 7000, hver: n >= 1 && n <= 6, mlm: n > 0 && n <= 200 }[k] ? [n] : [null, GALT[k]];
 }
  
 async function lagreFelt(si) {
-  const rort = Object.keys(kladd.felt), ny = {}; if (!BL.live) { si(venter() ? 'Vent til loggen er hentet.' : BL.mangler); return ''; }
+  const ny = {}; if (!BL.live) { si(venter() ? 'Vent til loggen er hentet.' : BL.mangler); return ''; }
+  if (BL.raa.antall === 2 && !toValgt()) {
+    if (!await ui.ask('Vise bare ett barn?', `Alt som er ført for ${String(BL.raa.navn2 ?? '').trim() || 'Baby 2'}, blir skjult, men ingenting slettes. Velger dere «Tvillinger» igjen, er alt tilbake.`, 'Vis ett barn')) { delete kladd.felt.antall; return ''; }
+    await spurt();
+  }
+  const rort = endret(); if (!rort.length) return '';
   for (const k of rort) { const [v, feil] = les(k, kladd.felt[k]); if (feil) { si(feil); return k; } ny[k] = v; }
-  const for_ = Object.fromEntries(rort.map(k => [k, BL.I[k] ?? null])), sendt = { ...kladd.felt }; if (!await BL.innstill(ny)) return '';
-  for (const k of rort) if (kladd.felt[k] === sendt[k]) delete kladd.felt[k]; BL.say('Lagret.', () => BL.innstill(for_)); return '';
+  const for_ = Object.fromEntries(rort.map(k => [k, BL.raa[k] ?? null])), sendt = { ...kladd.felt }; if (!await BL.innstill(ny, 1)) return '';
+  for (const k in sendt) if (kladd.felt[k] === sendt[k]) delete kladd.felt[k]; BL.say('Lagret.', () => BL.innstill(for_, 1)); return '';
 }
-const navnene = () => { const n = {}; for (const r of [...BL.L, ...BL.W]) if (r.av) n[r.av] = (n[r.av] || 0) + 1; if (BL.hvem) n[BL.hvem] ??= 0; return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4); };
+const navnene = () => { const n = {}; for (const r of [...BL.alt.L, ...BL.alt.W]) if (r.av) n[r.av] = (n[r.av] || 0) + 1; if (BL.hvem) n[BL.hvem] ??= 0; return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4); };
 const navnHTML = () => navnene().map(n => `<button type="button" class="chip${n === BL.hvem ? ' is-on' : ''}" data-navn="${esc(n)}" data-f="navn-${esc(n)}" aria-pressed="${n === BL.hvem}"><span>${esc(n)}</span></button>`).join('');
 const feltHTML = ([k, navn, attr, enhet]) => `<label class="hj-felt"><span>${navn}</span>${Array.isArray(attr) ? `<select id="hj-s-${k}" data-k="${k}">${attr.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>` : `<input id="hj-s-${k}" data-k="${k}" ${attr}>`}${enhet ? `<i>${enhet}</i>` : ''}</label>`;
 
@@ -359,27 +375,32 @@ let del; async function lyttDeling() { return; }
 function delingHTML() { return '<p>Babylogg lagrer oppføringene på denne telefonen. Dataene sendes ikke til en server.</p><p>Hver telefon har sin egen logg. Skal loggen over på en annen telefon, lagrer dere en kopi under Informasjon og henter den inn der.</p>'; }
 const leseHTML = () => ''; 
 
+let fraKort = '';
+document.addEventListener('click', e => { const b = !e.defaultPrevented && e.target.closest?.('[data-antall]'); if (b) fraKort = b.dataset.antall; }, true);
 function innst(valg = {}) {
+  if (fraKort) { if (fraKort === verdi('antall')) delete kladd.felt.antall; else kladd.felt.antall = fraKort; fraKort = ''; }
    
   const oeverst = !BL.hvem && BL.kanLagre !== false, hvemHTML = `<section class="hj-del${oeverst ? ' hj-del--topp' : ''}" id="hj-hvem-d"><h3 id="hj-hvem-t">Denne telefonen brukes av</h3><p>Navnet står ved det du fører, så dere ser hvem som loggførte hva.</p><div class="chips" id="hj-navn" role="group" aria-labelledby="hj-hvem-t"></div><input class="felt" id="hj-hvem" maxlength="20" autocomplete="given-name" enterkeyhint="done" aria-label="Navnet ditt" placeholder="Skriv et navn"></section>`;
-  const el = ark({ id: 'innst', title: 'Om babyen', body: `<div class="sheet-body"><div id="hj-lese"></div>${oeverst ? hvemHTML : ''}<form class="hj-skjema" id="hj-skjema" novalidate>${FELT.map(g => `<div class="hj-gruppe">${g.map(feltHTML).join('')}</div>`).join('')}
+  const el = ark({ id: 'innst', title: BL.omArket(), body: `<div class="sheet-body"><div id="hj-lese"></div>${oeverst ? hvemHTML : ''}<form class="hj-skjema" id="hj-skjema" novalidate>${antallHTML}<div id="hj-grupper"></div>
       <p class="raad raad--mild" id="hj-feil" role="alert" hidden></p></form>${oeverst ? '' : hvemHTML}
     <section class="hj-del" id="hj-deling"><h3>Lagring og personvern</h3><div id="hj-deling-t"></div></section></div>`,
     foot: '<div class="fot" id="hj-fot" hidden><button class="btn btn--main" form="hj-skjema">Lagre</button></div>',      
     tegn: el => {
-      for (const i of el.querySelectorAll('[data-k]')) { const v = kladd.felt[i.dataset.k] ?? verdi(i.dataset.k); if (i !== document.activeElement && i.value !== v) i.value = v; }
+      const to = toValgt(), seg = el.querySelector('.hj-antallvalg'); seg.style.setProperty('--i', +to); seg.querySelectorAll('input')[+to].checked = true; sett(el.querySelector('#hj-grupper'), grupperHTML()); el.querySelector('#sheet-t').textContent = to ? 'Om barna' : 'Om babyen';
+      for (const i of el.querySelectorAll('[data-k]')) { const v = kladd.felt[i.dataset.k] ?? uten(i.dataset.k); if (i !== document.activeElement && i.value !== v) i.value = v; }
       sett(el.querySelector('#hj-lese'), leseHTML()); sett(el.querySelector('#hj-deling-t'), delingHTML());
-      if (!el.dataset.lagrer) { const e = !Object.keys(kladd.felt).length; el.querySelector('#hj-fot').hidden = e; el.querySelector('#hj-fot .btn').disabled = e; } const n = el.querySelector('#hj-navn'); sett(n, navnHTML()); n.hidden = !n.children.length;
+      if (!el.dataset.lagrer) { const e = !endret().length; el.querySelector('#hj-fot').hidden = e; el.querySelector('#hj-fot .btn').disabled = e; } const n = el.querySelector('#hj-navn'); sett(n, navnHTML()); n.hidden = !n.children.length;
     },
     onClose: async () => {
-      const n = hvem.value.trim(); if (n) BL.setHvem(n); if (!Object.keys(kladd.felt).length || el.dataset.lagrer) return;
+      const n = hvem.value.trim(); if (n) BL.setHvem(n); if (!endret().length || el.dataset.lagrer) return;
       if (!await ui.ask('Lagre endringene?', 'Du har endret noe uten å lagre det.', 'Lagre')) { kladd.felt = {}; return; }
       let feil = ''; const felt = await lagreFelt(m => { feil = m; }); if (feil) innst({ felt, feil });
     } });
   const skjema = el.querySelector('.hj-skjema'), fot = el.querySelector('#hj-fot'), knapp = fot.querySelector('.btn'), hvem = el.querySelector('#hj-hvem'), feil = el.querySelector('#hj-feil'), felt = k => skjema.querySelector(`[data-k="${k}"]`);
   const si = (m, k) => { feil.hidden = !m; feil.innerHTML = m ? `${ikon('warn')}<span>${esc(m)}</span>` : ''; skjema.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid'); if (m && k) felt(k).setAttribute('aria-invalid', 'true'); };
   const oppdater = () => { if (aapent?.el === el) aapent.tegn(); };
-  skjema.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; if (e.target.value === verdi(k)) delete kladd.felt[k]; else kladd.felt[k] = e.target.value; fot.hidden = knapp.disabled = !Object.keys(kladd.felt).length; si(''); });
+  skjema.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; if (e.target.value === uten(k)) delete kladd.felt[k]; else kladd.felt[k] = e.target.value; fot.hidden = knapp.disabled = !endret().length; si(''); });
+  skjema.addEventListener('change', e => { if (e.target.name !== 'hj-ant') return; if (e.target.value === verdi('antall')) delete kladd.felt.antall; else kladd.felt.antall = e.target.value; si(''); oppdater(); });
   skjema.addEventListener('focusout', () => setTimeout(oppdater, 0));
   skjema.addEventListener('submit', async e => {
     e.preventDefault(); if (knapp.disabled) return; let m = ''; knapp.disabled = true; el.dataset.lagrer = 1; const k = await lagreFelt(x => { m = x; }); delete el.dataset.lagrer;
@@ -398,7 +419,8 @@ const ikkeNaa = k => { try { utsatt[k] ??= +localStorage.getItem('bl-nei-' + k) 
 const kortHTML = (k, tittel, tekst, resten) => `<section class="card hj-kort hj-kort--${k}" id="hj-kort-${k}" aria-labelledby="hj-kort-${k}-t"><h2 id="hj-kort-${k}-t">${tittel}</h2><p>${tekst}</p><button type="button" class="lenke" data-oppsett="nei" data-hva="${k}">Ikke nå</button>${resten}</section>`;
 function oppsettKort() {
   if (!BL.live || BL.kanLagre === false) return '';      
-  if (!BL.I.fodt && !ikkeNaa('start')) return kortHTML('start', 'Velkommen', 'Når babyen er født, legger dere inn navn, fødsel og vekt her. Da regner appen ut alder, vaksiner og timer. Venter dere fortsatt, er det bare å se seg rundt.', '<button type="button" class="btn hj-knapp" data-logg="innst">Fyll inn om babyen</button>');
+  if (!BL.raa.fodt && !(BL.tvil && BL.raa.fodt2) && !ikkeNaa('start')) return kortHTML('start', 'Velkommen', `Når ${BL.tvil ? 'barna' : 'babyen'} er født, legger dere inn navn, fødsel og vekt her. Da regner appen ut alder, vaksiner og timer. Venter dere fortsatt, er det bare å se seg rundt.`, BL.tvil ? '<button type="button" class="btn hj-knapp" data-logg="innst">Fyll inn om barna</button>'
+    : '<div class="hj-k-to"><button type="button" class="btn hj-knapp" data-logg="innst" data-antall="1">Ett barn</button><button type="button" class="btn hj-knapp" data-logg="innst" data-antall="2">Tvillinger</button></div>');
   if (!BL.hvem && !ikkeNaa('navn')) return kortHTML('navn', 'Hvem bruker denne telefonen?', 'Navnet står ved det du fører.',
     `<div class="hj-k-rad">${navnene().sort((a, b) => a.localeCompare(b, 'nb')).map(n => `<button type="button" class="chip" data-oppsett="navn" data-hva="${esc(n)}"><span>${esc(n)}</span></button>`).join('')}<form data-oppsett="skjema" novalidate><input class="felt" id="hj-k-navn" type="text" maxlength="20" autocomplete="given-name" enterkeyhint="done" aria-label="Navnet ditt" placeholder="Navnet ditt"><button class="btn hj-knapp">Lagre</button></form></div>`);
   return '';
@@ -437,7 +459,7 @@ const skall = () => `<header class="view-top"><h1>Informasjon</h1><button type="
   <section id="hj-tips" aria-labelledby="hj-tips-t"><div class="sec"><h2 id="hj-tips-t">Tips og triks</h2></div>
     <div class="pad"><div class="hj-sok">${ikon('search')}<input id="hj-sok" class="felt" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Søk i alle råd" placeholder="Søk, for eksempel navle"><button type="button" id="hj-tom" class="hj-x" aria-label="Tøm søket" hidden>${ikon('close')}</button></div></div>
     <p class="vh" id="hj-antall" role="status"></p><div id="hj-treff" hidden></div><div id="hj-bla"><div class="hj-fliser" id="hj-fliser">${fliser()}</div><p class="hj-fotnote">${esc(BLI.TIPSINTRO)}</p></div></section>
-  <div class="pad hj-kopi" id="hj-kopi"></div><p class="hj-fotnote">Filen inneholder opplysninger om barnet. Ikke del den med andre.</p>
+  <div class="pad hj-kopi" id="hj-kopi"></div><p class="hj-fotnote" id="hj-privat">Filen inneholder opplysninger om barnet. Ikke del den med andre.</p>
   <p class="hj-fot"><b>Babyloggen ${esc(BL.VERSJON)}</b><br>Tegningene er laget for Babyloggen. Skrift: Google Sans Flex (OFL).</p>`;
  
 function kopiHTML() {
@@ -447,7 +469,7 @@ function kopiHTML() {
 
 const trygt = f => { try { f(); } catch (e) { console.error(e); } };
 const tegnDraaper = () => sett($('#hj-dr'), draaperHTML());
-function tegn() { trygt(() => sett($('#hj-papir-inn'), BL.papir?.html())); trygt(() => sett($('#hj-vaks-inn'), venter() ? '' : BL.vaks?.html())); trygt(tegnDraaper); trygt(() => sett($('#hj-kommer'), kommerHTML())); trygt(tegnSporsmal); trygt(() => sett($('#hj-kopi'), kopiHTML())); trygt(fyllNavn); setTimeout(fyllNavn); trygt(tegnSok); trygt(() => aapent?.tegn()); }
+function tegn() { trygt(() => sett($('#hj-papir-inn'), BL.papir?.html())); trygt(() => sett($('#hj-vaks-inn'), venter() ? '' : BL.vaks?.html())); trygt(tegnDraaper); trygt(() => sett($('#hj-kommer'), kommerHTML())); trygt(tegnSporsmal); trygt(() => sett($('#hj-kopi'), kopiHTML())); trygt(() => { $('#hj-privat').textContent = `Filen inneholder opplysninger om ${BL.tvil ? 'barna' : 'barnet'}. Ikke del den med andre.`; }); trygt(fyllNavn); setTimeout(fyllNavn); trygt(tegnSok); trygt(() => aapent?.tegn()); }
 
 function koble() {
   const sok = $('#hj-sok'), spor = $('#hj-spor-t'), nyttSok = v => { sok.value = kladd.sok = v; tegnSok(); };

@@ -10,9 +10,10 @@ function grunn() { const f = BL.I.fodt ? BL.D(BL.I.fodt) : null; if (!f || isNaN
 const planId = e => [e.k, e.term ? 'term' : e.cd != null ? 'cd' + e.cd : e.cm != null ? 'cm' + e.cm : e.m != null ? 'm' + e.m : 'd' + (Array.isArray(e.d) ? e.d[0] : e.d), ...(e.pre ? ['pre'] : []), ...(e.bcg ? ['bcg'] : [])].join('-');
 const dagAv = a => +dag(+BL.D(String(a.t).slice(0, 10)));
 const dagFor = (e, g) => e.term ? g.T : e.cd != null ? dag(g.T, e.cd) : e.cm != null ? mnd(g.T, e.cm) : e.m != null ? mnd(g.B, e.m) : dag(g.B, Array.isArray(e.d) ? e.d[0] : e.d);
-let liste = null, forNoen = [];
+let liste = null, forNoen = [], minne = new Map(), dens = 1, de = {};
+const ditt = () => { if (dens === BL.barn) return; de[dens] = [liste, forNoen, minne]; [liste, forNoen, minne] = de[dens = BL.barn] || [null, [], new Map()]; };
 function hendelser() {
-  if (liste) return liste; forNoen = []; const g = grunn(), o = [], satt = new Map(), egne = [];
+  ditt(); if (liste) return liste; forNoen = []; const g = grunn(), o = [], satt = new Map(), egne = [];
   for (const a of BL.A) { if (!isFinite(dagAv(a))) continue; if (a.plan && !satt.has(a.plan)) satt.set(a.plan, a); else egne.push(a); }
   const timer = new Map(satt);
   const kl = a => String(a.t).slice(11, 16), av = (a, id, k, t, x, e) => { const d = dagAv(a); return { id, k, t, x, a: e?.a, fra: d, til: d, kl: kl(a), avt: a, plan: !!e, ok: !!a.ok }; };
@@ -34,12 +35,11 @@ function alderVed(t) { const g = grunn(); if (!g) return null; const d = nr(t) -
 const fl = (n, en, fler) => `${n} ${n === 1 ? en : fler}`;
 const alderOrd = t => { const a = alderVed(t); return !a || a.d < 0 ? '' : a.d === 0 ? 'fødselsdagen' : a.d < 14 ? fl(a.d, 'dag', 'dager') + ' gammel' : `${a.uke} uker${a.dag ? ' og ' + fl(a.dag, 'dag', 'dager') : ''} gammel`; };
 const korrOrd = t => { const a = alderVed(t); return a?.sv ? `tilsvarer uke ${a.sv[0]}+${a.sv[1]}` : a?.korr != null ? `korrigert alder ${fl(a.korr, 'uke', 'uker')}` : ''; };
-let minne = new Map();
 function summer(a, b, n) {
   const inne = e => { const x = ms(e.t); return x >= a && x < b; }, rader = BL.alle().filter(e => inne(e) || (e.k === 'sovn' && ms(e.t) < a && ms(e.slutt) > a)), v = k => rader.filter(e => e.k === k);
   return { a, b, r: BL.sum(a - 1, b - 1), bmin: rader.reduce((s, e) => s + (e.k === 'mat' && e.mate === 'bryst' ? +e.min || 0 : 0), 0), s: n > a ? BL.sovn.total(a, n) : 0, hud: n > a ? BL.hud.total(a, n) : 0, vekt: rader.filter(e => e.g != null), temp: v('temp'), dr: v('dr'), notat: v('notat'), rader, noe: rader.length > 0 };
 }
-function dagen(t) { const a = +dag(t); let d = minne.get(a); if (d) return d; const b = +dag(a, 1); d = summer(a, b, Math.min(b, Date.now() + 6e4)); minne.set(a, d); return d; }
+function dagen(t) { ditt(); const a = +dag(t); let d = minne.get(a); if (d) return d; const b = +dag(a, 1); d = summer(a, b, Math.min(b, Date.now() + 6e4)); minne.set(a, d); return d; }
 const siste24 = (naa = Date.now()) => summer(naa - 24 * H + 1, naa + 6e4 + 1, naa);
 const FAAR_TIME = ['hs', 'vx', 'sy'];
 function hendelseRad(h, { dato = false, paa = 0, tekst: medTekst = true } = {}) {
@@ -103,6 +103,6 @@ function notatForslag(naa = Date.now()) {
   for (const e of BL.alle()) { const t = ms(e.t); if (!(t >= fra)) break; if (!String(e.txt || '').trim() || nei.has(e.key)) continue; const a = notatAvtale(e); if (a && a.dag >= i0 && !(a.kl && ms(a.t) < naa) && !har.has(a.dag)) o.push({ key: e.key, txt: String(e.txt).trim(), ...a }); }
   return o.sort((a, b) => a.dag - b.dag);
 }
-BL.on('render', () => { liste = null; minne = new Map(); }); BL.on('tick', () => { minne = new Map(); });
+BL.on('render', () => { liste = null; minne = new Map(); de = {}; }); BL.on('tick', () => { minne = new Map(); for (const n in de) de[n][2] = new Map(); });
 Object.assign(BL, { siste24, SLAG, dag, mnd, dagnr: nr, grunn, hendelser, vaksiner, vedMnd, paaDag, alderVed, alderOrd, korrOrd, dagen, hendelseRad, settTid, ukeTips, erKontroll, naarStarter, kontrollNaa, datoITekst, notatAvtale, notatForslag, notatFerdig });
 })();

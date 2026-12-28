@@ -11,23 +11,26 @@ const dagOrd = d => `${kort(d, { weekday: 'short' })} ${BL.dato(+BL.D(d), { day:
 const harVaert = F => F.kl ? ms(F) < Date.now() - H : F.d < idag();
 function startKl(F) { const n = new Date(), nu = F.d === idag(), t = n.getHours() + 1; return F.k === 'mp' ? nu ? BL.hm(Math.floor(n / 3e5) * 3e5) : '12:00' : nu && t > 10 ? (t > 23 ? '23' : t) + ':00' : '10:00'; }
 const satt = (plan, ikke) => BL.A.find(a => a.plan === plan && 'avtaler/' + a.id !== ikke);
+/* f for barnet arket gjelder. Gjelder det begge, spørres begge. */
+const forHvem = (v, f) => v === 'b' ? BL.som(1, f) || BL.som(2, f) : BL.som(v, f);
 function felter(r, ny) {
   const t = String(r.t ?? ''), g = ny && BL.grunn(), fodt = g ? loc(g.B).slice(0, 10) : ''; let d = /^\d{4}-\d\d-\d\d/.test(t) && !isNaN(BL.D(t.slice(0, 10))) ? t.slice(0, 10) : idag(); if (d < fodt) d = fodt;
   return { d, kl: /^\d\d:\d\d$/.test(t.slice(11, 16)) ? t.slice(11, 16) : '', k: String(r.k ?? ''), til: '', navn: String(r.navn ?? ''), sted: String(r.sted ?? ''), txt: String(r.txt ?? '') };
 }
 function forslag(s) {
-  const F = s.F; if (s.plan || !['hs', 'vx'].includes(F.k)) return null; const n = BL.dagnr(BL.D(F.d)), unna = h => Math.max(0, BL.dagnr(h.fra) - n, n - BL.dagnr(h.til)), l = BL.hendelser().filter(h => h.plan && h.k === F.k);
-  return l.find(h => h.id === F.til) || l.filter(h => !h.avt && unna(h) <= 10).sort((a, b) => unna(a) - unna(b))[0] || null;
+  const F = s.F; if (s.plan || !['hs', 'vx'].includes(F.k)) return null; const n = BL.dagnr(BL.D(F.d)), unna = h => Math.max(0, BL.dagnr(h.fra) - n, n - BL.dagnr(h.til)), l = BL.som(s.hvem === 'b' ? BL.barn : s.hvem, () => BL.hendelser()).filter(h => h.plan && h.k === F.k);
+  return l.find(h => h.id === F.til) || l.filter(h => !h.avt && !(s.hvem === 'b' && forHvem('b', () => satt(h.id))) && unna(h) <= 10).sort((a, b) => unna(a) - unna(b))[0] || null;
 }
 const spennOrd = h => { const m = t => BL.dato(t, { month: 'short' }).replace('.', ''), a = new Date(h.fra), b = new Date(h.til); return h.til > h.fra ? `${a.getDate()}.${a.getMonth() === b.getMonth() ? '' : ' ' + m(a)}–${b.getDate()}. ${m(b)}` : `${a.getDate()}. ${m(a)}`; };
 ui.form('avtale', rad => {
   if (rad?.utkast) return aapne(rad.utkast);
   let { key = '', forslag: tid, ...r } = rad || {};
   if (!key && r.plan) { const a = satt(r.plan); if (a) { r = a; key = 'avtaler/' + a.id; } }
-  const sig = key ? '' : JSON.stringify([r.t, r.k, r.navn, r.plan].map(x => x || 0)), g = !key && kladd?.sig === sig && Date.now() - kladd.naar < 2 * H ? kladd.x : null; if (g) husk(null);
+  const hvem = !BL.tvil ? undefined : key || r.barn != null ? BL.barnAv(r) : r.hvem ? r.hvem === 'b' ? 'b' : +r.hvem : r.plan ? BL.barn : 'b';
+  const sig = key ? '' : JSON.stringify([...[r.t, r.k, r.navn, r.plan].map(x => x || 0), ...(BL.tvil && hvem !== 'b' ? [hvem] : [])]), g = !key && kladd?.sig === sig && Date.now() - kladd.naar < 2 * H ? kladd.x : null; if (g) husk(null);
   if (g) return aapne({ ...g, hentet: true });
   const F = felter(r, !key), m = /^(\d\d)(\d\d)$/.exec(tid || ''); if (m && m[1] < 24 && m[2] < 60) F.kl = m[1] + ':' + m[2];
-  aapne({ key, sig, plan: r.plan || '', gml: key ? BL.strip(r) : null, F });
+  aapne({ key, sig, plan: r.plan || '', gml: key ? BL.strip(r) : null, F, hvem });
 });
 const KLOKKE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>';
 function apneKontroll(s) {
@@ -35,11 +38,13 @@ function apneKontroll(s) {
   return `<button type="button" class="row row--press avt-kontroll" data-kontroll="${esc(id)}"><span class="ring ring--s" style="--hue:var(--health)">${bilde('stetho')}</span><span class="row-main"><b>Åpne kontroll</b><span>Vekt, siste 24 timer og spørsmål</span></span><span class="row-end">${ikon('next')}</span></button>`;
 }
 function aapne(x) {
-  const s = { key: '', sig: '', plan: '', gml: null, sti: '', ...x, F: { ...x.F }, slutt: [] }, F = s.F, [, b, farge] = slag(F.k), fast = !!s.plan || !!F.k && !VALG.some(v => v[0] === F.k);
+  const s = { key: '', sig: '', plan: '', gml: null, sti: '', ...x, F: { ...x.F }, slutt: [] };
+  if (BL.tvil) s.hvem ??= s.gml ? BL.barnAv(s.gml) : 'b';
+  const F = s.F, [, b, farge] = slag(F.k), fast = !!s.plan || !!F.k && !VALG.some(v => v[0] === F.k);
   const mer = (n, navn, felt) => `<div class="avt-felt" data-felt="${n}"${F[n] ? '' : ' hidden'}><label class="navn" for="avt-${n}">${navn}</label>${felt}</div>`;
   const velg = fast ? '' : `<div class="avt-slag" role="radiogroup" aria-label="Hva er det?">${VALG.map(([k]) => `<label class="avt-valg" style="--hue:var(${slag(k)[2]})"><input type="radio" name="avt-k" value="${k}"><span class="ring">${bilde(slag(k)[1])}</span><span>${valgNavn(k)}</span></label>`).join('')}</div>`;
   const navn = '<input class="felt" id="avt-navn" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Navn, valgfritt">', under = ui.ark;
-  const el = ui.sheet({ id: 'avtale', title: s.key ? 'Endre avtale' : s.plan ? 'Sett tid' : 'Ny avtale', klasse: 'sheet--lg', over: !!under && under !== 'mer' && under !== 'avtale', onClose: () => borte(s), body: `<div class="avt">${apneKontroll(s)}${velg}
+  const el = ui.sheet({ id: 'avtale', title: s.key ? 'Endre avtale' : s.plan ? 'Sett tid' : 'Ny avtale', klasse: 'sheet--lg', over: !!under && under !== 'mer' && under !== 'avtale', onClose: () => borte(s), hvem: { paa: s.hvem, begge: true, endret: v => { if (s.opptatt) return; s.hvem = v; s.hentet = false; mal(s); } }, body: `<div class="avt">${apneKontroll(s)}${velg}
     ${fast ? `<div class="avt-hode"><span class="ring" style="--hue:var(${farge})">${bilde(b)}</span>${navn}</div>` : navn}
     <div class="avt-naar"><div class="avt-fl avt-dag"><span>${ikon('calendar')}Dag</span><b></b><small></small><input type="date" id="avt-d" aria-label="Dag"></div>
       <div class="avt-fl avt-kl"><span>${KLOKKE}Tid</span><b class="num"></b><small></small><input type="time" id="avt-t" aria-label="Klokkeslett, valgfritt"><button type="button" class="avt-x" data-uten aria-label="Ta bort klokkeslettet, så gjelder det hele dagen">${ikon('close')}</button></div></div>
@@ -65,14 +70,14 @@ function aapne(x) {
     const d = e.target.closest('button')?.dataset; if (!d || s.opptatt) return;
     if (d.kontroll) return ui.logg('kontroll', { avtale: d.kontroll });
     if (d.mer) { glid(() => { s.$(`[data-felt=${d.mer}]`).hidden = false; mal(s); }); s.$('#avt-' + d.mer).focus({ preventScroll: true }); synlig(s); }
-    else if (d.til) { F.til = F.til ? '' : d.til; mal(s); } else if ('uten' in d) { F.kl = ''; kl.value = ''; mal(s); } else if ('tom' in d) { const r = JSON.parse(s.sig || '[]'); s.ferdig = true; ui.logg('avtale', { t: r[0] || '', k: r[1] || '', navn: r[2] || '', plan: r[3] || '' }); }
+    else if (d.til) { F.til = F.til ? '' : d.til; mal(s); } else if ('uten' in d) { F.kl = ''; kl.value = ''; mal(s); } else if ('tom' in d) { const r = JSON.parse(s.sig || '[]'); s.ferdig = true; ui.logg('avtale', { t: r[0] || '', k: r[1] || '', navn: r[2] || '', plan: r[3] || '', ...(r[4] ? { hvem: r[4] } : {}) }); }
     else if ('lagre' in d) lagre(s); else if ('slett' in d) slett(s);
   });
   tastatur(s); mal(s); if (!ark.contains(document.activeElement) || document.activeElement === ark) s.$('#sheet-t').focus({ preventScroll: true });
 }
 const sett = (e, html) => { if (e.avtSist !== html) { e.innerHTML = html; e.avtSist = html; } };
 const merk = (t, knapp = '') => `<p class="merk">${ikon('info')}<span>${t}</span>${knapp}</p>`;
-function maken(s) { const F = s.F, a = !s.key && F.k && F.k !== 'mp' && BL.A.find(a => a.k === F.k && !a.ok && String(a.t).slice(0, 10) === F.d && 'avtaler/' + a.id !== s.sti); return a ? merk(esc(`${a.navn || slag(a.k)[0]} står alt denne dagen${String(a.t).slice(11, 16) ? ' kl. ' + String(a.t).slice(11, 16) : ''}.`)) : ''; }
+function maken(s) { const F = s.F, a = !s.key && F.k && F.k !== 'mp' && forHvem(s.hvem, () => BL.A.find(a => a.k === F.k && !a.ok && String(a.t).slice(0, 10) === F.d && 'avtaler/' + a.id !== s.sti)); return a ? merk(esc(`${a.navn || slag(a.k)[0]} står alt denne dagen${String(a.t).slice(11, 16) ? ' kl. ' + String(a.t).slice(11, 16) : ''}.`)) : ''; }
 function mal(s) {
   const { F, $ } = s, d = $('#avt-d'), t = $('#avt-t'), n = $('#avt-navn'), g = BL.grunn();
   for (const i of s.el.querySelectorAll('[name=avt-k]')) i.checked = i.value === F.k; $('.avt-slag')?.classList.toggle('er-valgt', VALG.some(v => v[0] === F.k));
@@ -99,17 +104,17 @@ function synlig(s) {
 }
 function raden(s) {
   const F = s.F, r = { ...s.gml, t: F.d + (F.kl ? 'T' + F.kl : ''), k: F.k || 'an', navn: F.navn.trim() || F.til && forslag(s)?.t || '', sted: F.sted.trim(), txt: F.txt.trim() }; if (s.plan || F.til) r.plan = s.plan || F.til;
-  for (const f of ['navn', 'sted', 'txt']) if (!r[f]) delete r[f]; return r;
+  for (const f of ['navn', 'sted', 'txt']) if (!r[f]) delete r[f]; return BL.tvil ? BL.medBarn(r, s.hvem) : r;
 }
 const husk = v => { kladd = v; try { v ? localStorage.setItem('bl-avt', JSON.stringify(v)) : localStorage.removeItem('bl-avt'); } catch {} };
 try { kladd = JSON.parse(localStorage.getItem('bl-avt')); } catch {}
 async function lagre(s) {
   if (s.opptatt) return; if (!s.F.k && !s.F.navn.trim()) return ui.toast('Velg hva det er, eller skriv et navn.'); if (!BL.klar()) return;
-  const p = s.plan || s.F.til, a = !s.key && p && satt(p, s.sti);
-  if (a) { s.ferdig = true; const g = felter(a); return aapne({ key: 'avtaler/' + a.id, plan: p, gml: BL.strip(a), F: { ...s.F, til: '', sted: s.F.sted || g.sted, txt: s.F.txt || g.txt }, alt: `${a.av || 'Den andre telefonen'} har alt satt en tid: ${dagOrd(g.d)}${g.kl ? ' kl. ' + g.kl : ''}. Lagrer dere, blir den byttet med denne.` }); }
+  const p = s.plan || s.F.til, a = !s.key && p && forHvem(s.hvem, () => satt(p, s.sti));
+  if (a) { s.ferdig = true; const g = felter(a); return aapne({ key: 'avtaler/' + a.id, plan: p, gml: BL.strip(a), hvem: BL.tvil ? s.hvem === 'b' || BL.barnAv(a) === 'b' ? 'b' : s.hvem : undefined, F: { ...s.F, til: '', sted: s.F.sted || g.sted, txt: s.F.txt || g.txt }, alt: `${a.av || 'Den andre telefonen'} har alt satt en tid: ${dagOrd(g.d)}${g.kl ? ' kl. ' + g.kl : ''}. Lagrer dere, blir den byttet med denne.` }); }
   if (s.el.contains(document.activeElement)) document.activeElement.blur();
   const r = raden(s), navn = r.navn || slag(r.k)[0]; vent(s, true); let ok = false;
-  try { ok = s.key ? await BL.endre(s.key, r, undefined, s.gml) : !!await BL.add(r, `Lagret ${navn}, ${dagOrd(s.F.d)}${s.F.kl ? ' kl. ' + s.F.kl : ''}.`, 'avtaler', s.sti ||= 'avtaler/' + BL.nid()); } catch (e) { console.error(e); ui.toast('Ikke lagret. Prøv igjen om litt.'); }
+  try { ok = s.key ? await BL.endre(s.key, r, undefined, s.gml) : !!await BL.som(s.hvem === 'b' ? BL.barn : s.hvem, () => BL.add(r, `Lagret ${navn}, ${dagOrd(s.F.d)}${s.F.kl ? ' kl. ' + s.F.kl : ''}.`, 'avtaler', s.sti ||= 'avtaler/' + BL.nid())); } catch (e) { console.error(e); ui.toast('Ikke lagret. Prøv igjen om litt.'); }
   vent(s, false); if (ok) return ferdig(s); s.feilet = true; if (s.borte) gjem(s); else s.$('[data-lagre] span').textContent = 'Prøv igjen';
 }
 async function slett(s) { vent(s, true); let ok = false; try { ok = await BL.slett(s.key, 'Avtalen er slettet.'); } catch (e) { console.error(e); } vent(s, false); if (ok) ferdig(s); }
@@ -122,7 +127,7 @@ function ferdig(s) {
   if (!ui.ark) return; BL.fire('render');
   if (toast.classList.contains('is-on') && toast.parentNode !== ark) { toast.classList.remove('is-on'); ark.append(toast); void toast.offsetWidth; toast.classList.add('is-on'); }
 }
-const innhold = s => ({ key: s.key, sig: s.sig, plan: s.plan, gml: s.gml, sti: s.sti, F: { ...s.F }, skrevet: s.skrevet, alt: s.alt });
+const innhold = s => ({ key: s.key, sig: s.sig, plan: s.plan, gml: s.gml, sti: s.sti, hvem: s.hvem, F: { ...s.F }, skrevet: s.skrevet, alt: s.alt });
 function borte(s) { if (s.borte) return; s.borte = true; if (S === s) S = null; s.slutt.forEach(f => f()); gjem(s); }
 function gjem(s) { const F = s.F; if (!s.key && !s.ferdig && !s.opptatt && (s.feilet || s.skrevet && (F.navn + F.sted + F.txt).trim())) husk({ sig: s.sig, x: innhold(s), naar: Date.now() }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S) gjem(S); });

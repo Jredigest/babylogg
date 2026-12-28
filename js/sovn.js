@@ -53,10 +53,10 @@ function nyVaken(now) {
   if (S.aktiv(now)) return null; const x = S.okter().filter(x => !x.on && !x.bad && x.f <= now + M).sort((p, q) => q.f - p.f)[0];
   return x && (now - x.f < 10 * M || vaknet && vaknet.id === x.id && now < vaknet.til) ? x : null;
 }
-let opptatt = false, trykk = 0;
+let opptatt = false; const trykk = {};
 async function gjor(f, sperre) {
-  const now = Date.now(); if (opptatt || sperre && now - trykk < 1500) return; if (sperre) trykk = now;
-  opptatt = true; topp(); try { const r = await f(); if (sperre && !r) trykk = 0; return r; } catch (e) { console.error(e); BL.say('Noe gikk galt. Prøv igjen.'); } finally { opptatt = false; topp(); nskTegn(); }
+  const now = Date.now(), n = BL.barn; if (opptatt || sperre && now - (trykk[n] || 0) < 1500) return; if (sperre) trykk[n] = now;
+  opptatt = true; topp(); try { const r = await f(); if (sperre && !r) trykk[n] = 0; return r; } catch (e) { console.error(e); BL.say('Noe gikk galt. Prøv igjen.'); } finally { opptatt = false; topp(); nskTegn(); }
 }
 const vakne = async (t, info) => { const r = await S.stopp(t, info); if (r?.id) vaknet = { id: r.id, til: Date.now() + 10 * M }; return r; };
 const STJERNER = [[14, 18, .7, .4], [118, 20, .8, .5], [152, 78, .6, .35], [186, 50, 1.1, .8, 1], [216, 98, .7, .45], [240, 24, .8, .5], [254, 146, .7, .4], [376, 104, 1, .7, 1], [250, 72, .6, .4], [380, 196, .7, .4], [354, 14, .7, .45], [212, 170, .7, .4], [184, 208, .6, .35], [9, 176, .7, .4]];
@@ -195,12 +195,14 @@ const trottTekst = `<div class="sv-trott" data-k="trott"><p>${T.trott}</p>${RING
 BL.ui.form('sovn', r => {
   const a = S.aktiv();
   if (r?.key || r?.ny) return endre(r);
-  if (a && Date.now() - a.s > S.MAX) return endre({ ...a.e, key: 'log/' + a.id, rett: true });
+  if (a && Date.now() - a.s > S.MAX) return endre({ ...a.e, key: 'log/' + a.id, rett: true, naa: true });
   bytt(a);
 });
+/* «nå»-arket: det andre barnet kan sove eller være våkent, så arket åpnes på nytt for det */
+const byttBarn = n => { BL.velgBarn(n); UI.logg('sovn'); UI.el()?.querySelector('.tv-velg input:checked')?.focus({ preventScroll: true }); };
 function bytt(a) {
   const F = { sted: a?.e.sted || '', vekket: !!a?.e.vekket, trott: !!a?.e.trott }, t = UI.tid({ navn: a ? 'Når babyen våknet' : 'Når babyen sovnet', endret: () => live() }), mat = a && matUnderSovn(a, Date.now()); let el = null, lagrer = false;
-  el = UI.sheet({ id: 'sovn', title: a ? 'Våknet' : 'Sovnet', body: `<div class="sheet-body sv-ark"><p class="soft sv-ark-inn" id="sv-inn"></p>${t.html}${mat ? `<button type="button" class="btn btn--line sv-forslag" data-sv="da">Kl. ${hm(mat)}, da babyen fikk mat</button>` : ''}
+  el = UI.sheet({ id: 'sovn', title: a ? 'Våknet' : 'Sovnet', hvem: { paa: BL.barn, endret: byttBarn }, body: `<div class="sheet-body sv-ark"><p class="soft sv-ark-inn" id="sv-inn"></p>${t.html}${mat ? `<button type="button" class="btn btn--line sv-forslag" data-sv="da">Kl. ${hm(mat)}, da babyen fikk mat</button>` : ''}
     ${a ? '<p class="navn">Hvordan våknet babyen? Valgfritt.</p><div id="sv-fl"></div>' : ''}<p class="navn">${a ? 'Hvor sov babyen?' : 'Hvor sover babyen?'}</p><div id="sv-st"></div><div id="sv-bes"></div></div>`,
     foot: `<div class="fot"><button type="button" class="btn btn--main" id="sv-ok"><span>${a ? 'Våknet' : 'Sovnet'}</span><span class="btn-val"></span></button><button type="button" class="btn btn--quiet" data-sv="tidligere">Før inn en tidligere søvn</button></div>` });
   function live() {
@@ -218,13 +220,15 @@ function bytt(a) {
   });
 }
 function endre(r, feil = '') {
-  const ny = !r.key, orig = ny ? r.gjen ? r : null : BL.finn(r.key) || r, now = Date.now(), har = !!orig && orig.slutt != null && orig.slutt !== '';
+  if (BL.tvil && r.key) BL.velgBarn(BL.barnAv(BL.finn(r.key) || r));
+  const ny = !r.key, fra = BL.barn, orig = ny ? r.gjen ? r : null : BL.finn(r.key) || r, now = Date.now(), har = !!orig && orig.slutt != null && orig.slutt !== '';
   const s0 = orig ? BL.ms(orig.t) : NaN, f0 = har ? BL.ms(orig.slutt) : r.rett ? matUnderSovn({ s: s0 }, Math.min(now, s0 + S.MAX)) : r.vakn > 1 ? r.vakn : null, kl = t => t != null && isFinite(t) ? hm(t) : '';
   const F = { dag: BL.sod(isFinite(s0) ? s0 : r.dag || now), s: kl(s0), f: kl(f0), on: orig ? !har && !r.rett && !r.vakn : !!r.sover, sted: orig?.sted || '', vekket: !!orig?.vekket, trott: !!orig?.trott };
-  let el = null, lagrer = false;
+  let el = null, lagrer = false, til = fra;
+  const flyttes = () => !ny && til !== fra, velg = n => { til = n; if (ny || r.naa) BL.velgBarn(n); if (r.naa) return byttBarn(n); live(); frem(); };
   if (r.rett && !feil) feil = F.f ? `Velg når babyen våknet. Babyen fikk mat kl. ${F.f}, så det er forslaget.` : 'Velg når babyen våknet.';
   const felt = (n, navn, hjelp) => `<label class="sk-tid" id="sk-${n}"><span>${navn}</span><b class="num"></b><small></small><input type="time" aria-label="${hjelp}"></label>`;
-  el = UI.sheet({ id: 'sovn', title: r.sover ? 'Når sovnet babyen?' : r.rett || r.vakn ? 'Når våknet babyen?' : ny ? 'Før inn søvn' : 'Endre søvn', klasse: 'sv-lang', body: `<div class="sheet-body sv-ark"><div class="sv-res" id="sv-res"></div>
+  el = UI.sheet({ id: 'sovn', title: r.sover ? 'Når sovnet babyen?' : r.rett || r.vakn ? 'Når våknet babyen?' : ny ? 'Før inn søvn' : 'Endre søvn', klasse: 'sv-lang', hvem: { paa: fra, endret: velg }, body: `<div class="sheet-body sv-ark">${BL.tvil && !ny ? `<p class="merk sv-flytt" role="status" hidden>${ikon('info')}<span></span></p>` : ''}<div class="sv-res" id="sv-res"></div>
     <div class="sk-velg"><div class="sk-rad"><button type="button" class="rbtn" data-sv="dagen" data-v="-1" aria-label="Dagen før">${ikon('back')}</button><label class="sk-dato">${KAL}<b></b><input type="date" id="sk-d" aria-label="Dagen babyen sovnet"></label><button type="button" class="rbtn" data-sv="dagen" data-v="1" aria-label="Dagen etter">${ikon('next')}</button></div>
       <div class="sk-tider">${felt('s', 'Sovnet', 'Når babyen sovnet')}${felt('f', 'Våknet', 'Når babyen våknet')}</div><button type="button" class="chip sk-paa" data-sv="on"><span>Babyen sover fortsatt</span></button></div><div id="sv-bes"></div>
     <div><p class="navn">Hvor sov den?</p><div id="sv-st"></div></div><div><p class="navn">Hvordan våknet den? Valgfritt.</p><div id="sv-fl"></div></div>
@@ -234,7 +238,8 @@ function endre(r, feil = '') {
   const tider = () => { const s = F.s ? paa(F.dag, F.s) : NaN; let f = null; if (!F.on && F.f) { f = paa(F.dag, F.f); if (F.s && F.f <= F.s) f = paa(flyttDag(F.dag, 1), F.f); } return { s, f, on: F.on, id: ny ? null : orig.id || r.key.split('/')[1] }; };
   const tid = (n, v, under, dempet) => { const b = $('sk-' + n), i = b.querySelector('input'); b.classList.toggle('er-tom', !v); b.classList.toggle('er-av', !!dempet); b.querySelector('b').textContent = dempet || v || 'Velg tid'; b.querySelector('small').textContent = under; if (i.value !== v) i.value = v; };
   function live(behold) {
-    if (!el) return; if (!behold) feil = ''; const x = tider(), c = sjekk(x), nu = Date.now(), d = (x.on ? nu : x.f) - x.s, ok = !c.e, idag = BL.dag0(), i = $('sk-d'), min = tidligst(), kan = !r.vakn && !r.rett && (F.on || F.dag >= BL.dag0(-1));
+    if (!el) return; if (!behold) feil = ''; const x = tider(), c = BL.som(til, () => sjekk(x)), nu = Date.now(), d = (x.on ? nu : x.f) - x.s, ok = !c.e, idag = BL.dag0(), i = $('sk-d'), min = tidligst(), kan = !r.vakn && !r.rett && (F.on || F.dag >= BL.dag0(-1));
+    const fl = el.querySelector('.sv-flytt'); if (fl) { fl.hidden = !flyttes(); if (flyttes()) fl.lastElementChild.textContent = `Flyttes til ${BL.barnNavn(til)} når du lagrer.`; }
     tegn($('sv-res'), `<p class="sv-tid num">${ok ? stor(d) : '–'}</p><p class="soft">${ok ? x.on ? `sover fortsatt, siden ${hm(x.s)}` : `${hm(x.s)} til ${hm(x.f)}${BL.sod(x.f) !== BL.sod(x.s) ? ', over midnatt' : ''}` : c.mangler ? c.e : 'Sjekk tidene'}</p>`);
     el.querySelector('.sk-dato b').textContent = dagNavn(F.dag); i.min = BL.loc(min).slice(0, 10); i.max = BL.loc(idag).slice(0, 10); const dv = BL.loc(F.dag).slice(0, 10); if (i.value !== dv) i.value = dv;
     el.querySelector('[data-sv=dagen][data-v="-1"]').disabled = F.dag <= min; el.querySelector('[data-sv=dagen][data-v="1"]').disabled = F.dag >= idag;
@@ -264,20 +269,22 @@ function endre(r, feil = '') {
   const si = m => { feil = m; live(true); frem(); };
   let nySti;
   async function lagre() {
-    const x = tider(), c = sjekk(x), txt = $('sv-txt').value.trim(); if (c.e) return si(c.e); if (!BL.live || !BL.db) return si(!BL.mangler || henter() ? FREM : BL.mangler);
+    const x = tider(), n = til, flytt = flyttes(), c = BL.som(n, () => sjekk(x)), txt = $('sv-txt').value.trim(); if (c.e) return si(c.e); if (!BL.live || !BL.db) return si(!BL.mangler || henter() ? FREM : BL.mangler);
     const cur = ny ? null : BL.finn(r.key), sig = e => JSON.stringify(Object.entries(BL.strip(e)).sort());
     if (!ny && !cur) return endre({ ...BL.strip(orig), ny: true, gjen: true }, 'Søvnen ble slettet på den andre telefonen. Trykk «Lagre» for å føre den på nytt.');
     if (cur && orig.t && sig(cur) !== sig(BL.strip(orig))) return endre({ ...cur, key: r.key }, 'Søvnen ble endret på den andre telefonen. Sjekk tidene og lagre på nytt.');
-    const o = { ...(cur ? BL.strip(cur) : {}), k: 'sovn', t: BL.loc(x.s) }; if (x.on) delete o.slutt; else o.slutt = BL.loc(x.f);
+    let o = { ...(cur ? BL.strip(cur) : {}), k: 'sovn', t: BL.loc(x.s) }; if (x.on) delete o.slutt; else o.slutt = BL.loc(x.f);
     for (const k of ['sted', 'vekket', 'trott']) if (F[k]) o[k] = F[k]; else delete o[k]; if (txt) o.txt = txt; else delete o.txt;
+    if (flytt) o = BL.medBarn(o, n);
     let annen = null;
-    if (x.on) { const q = S.okter().find(q => q.on && q.id !== x.id && q.s <= Date.now() + M);
+    if (x.on) { const q = BL.som(n, () => S.okter()).find(q => q.on && q.id !== x.id && q.s <= Date.now() + M);
       if (q) { if (q.s >= x.s) return si(`En annen søvn står som pågående, fra ${BL.nar(q.s)}. Avslutt eller endre den først.`); if (x.s - q.s > S.MAX) return si(`Søvnen fra ${BL.nar(q.s)} står fortsatt som pågående og er over 12 timer. Rett den først.`);
         if (!await UI.ask('En annen søvn pågår', `Søvnen fra ${BL.nar(q.s)} står som pågående. Skal den avsluttes kl. ${hm(x.s)}?`, 'Avslutt den')) return; annen = { p: 'log/' + q.id, o: BL.strip(q.e) }; } }
     if (annen && !await BL.put(annen.p, { ...annen.o, slutt: BL.loc(x.s) })) return;
-    const p = r.key || await BL.add(o, x.on ? `Sovnet ${BL.nar(x.s)}.` : `Søvn ${BL.sod(x.s) === BL.dag0() ? '' : BL.sod(x.s) === BL.dag0(-1) ? 'i går ' : BL.dato(x.s, { day: 'numeric', month: 'short' }) + ' '}${hm(x.s)}–${hm(x.f)} er ført.`, 'log', nySti ??= 'log/' + BL.nid()), ok = r.key ? annen ? await BL.put(p, o) : await BL.endre(p, o, r.vakn && !x.on ? `Våknet kl. ${hm(x.f)} etter ${BL.dur(x.f - x.s)}.` : undefined) : !!p;
+    const p = r.key || await BL.som(n, () => BL.add(o, x.on ? `Sovnet ${BL.nar(x.s)}.` : `Søvn ${BL.sod(x.s) === BL.dag0() ? '' : BL.sod(x.s) === BL.dag0(-1) ? 'i går ' : BL.dato(x.s, { day: 'numeric', month: 'short' }) + ' '}${hm(x.s)}–${hm(x.f)} er ført.`, 'log', nySti ??= 'log/' + BL.nid())), ok = r.key ? annen ? await BL.put(p, o) : await BL.endre(p, o, r.vakn && !x.on ? `Våknet kl. ${hm(x.f)} etter ${BL.dur(x.f - x.s)}.` : undefined) : !!p;
     if (!ok) { if (annen) await BL.put(annen.p, annen.o); return si('Ikke lagret. Prøv igjen om litt.'); }
-    if (annen) BL.say(BL.sagt(ok, r.key ? 'Endringen er lagret.' : `Sovnet kl. ${hm(x.s)}. Den forrige er avsluttet.`), async () => { await (r.key ? BL.put(p, BL.strip(cur)) : BL.put(p)); await BL.put(annen.p, annen.o); });
+    if (annen) BL.say(BL.navngi(BL.sagt(ok, flytt ? `Flyttet til ${BL.barnNavn(n)}. Den andre søvnen er avsluttet.` : r.key ? 'Endringen er lagret.' : `Sovnet kl. ${hm(x.s)}. Den forrige er avsluttet.`), flytt ? { barn: 'b' } : BL.medBarn({}, n)), async () => { await (r.key ? BL.put(p, BL.strip(cur)) : BL.put(p)); await BL.put(annen.p, annen.o); });
+    if (flytt) BL.velgBarn(n);
     if (ny || BL.sod(x.s) !== BL.sod(s0)) visDag(BL.sod(x.s));
     UI.lukk();
   }
@@ -456,17 +463,23 @@ async function holdVaken() {
   catch { vaken = null; vakenTekst = 'Skjermen kan slukke av seg selv her. Da kan også lyden stoppe.'; }
   $('sv-nsk-wl').textContent = vakenTekst;
 }
+/* linjen nederst finnes ikke her, så barnet velges øverst, og navnet står på knappene */
+function nskHvem() {
+  let d = $('sv-nsk-hvem'); if (!d) { d = document.createElement('div'); d.id = d.className = 'sv-nsk-hvem'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Hvilket barn knappene gjelder'); $('sv-nsk-neste').before(d); }
+  d.hidden = !BL.tvil; if (BL.tvil) tegn(d, BL.barna().map(b => `<button type="button" data-barn="${b.n}" aria-pressed="${b.n === BL.barn}"><b>${esc(b.navn)}</b><span>${BL.som(b.n, () => BL.tv.matOrd(Date.now())[0])}</span></button>`).join(''));
+}
 function nskTegn() {
   if (!nskApen) return; const now = Date.now(), x = tilstand(now), { a, n } = x, l = sisteMat(), glemt = x.s === 'glemt', som = (nskMat = nesteMat()) && somSist(nskMat),
     gap = n.late && !!n.lt && Math.floor((now - n.t) / M) * M > 2 * BL.step(), sover = a && !glemt;
-  $('sv-nsk-kl').textContent = hm(now);
+  $('sv-nsk-kl').textContent = hm(now); if (BL.tvil || $('sv-nsk-hvem')) nskHvem();
   const andel = klem((now - n.fra) / (n.t - n.fra || 1), 0, 1);
   tegn($('sv-nsk-neste'), n.late
     ? `<p class="sv-nsk-ord" role="status">Mat nå</p>${sover || a && !gap ? '<p class="sv-nsk-om"></p>' : ''}${gap ? `${sover ? '' : '<p class="sv-nsk-om">Når spiste babyen sist?</p>'}<p class="sv-nsk-sist">Sist ført ${esc(UI.kortTid(n.lt))}.</p>` : `<p class="sv-nsk-sist">Planlagt kl. ${hm(n.t)}, ikke ført ennå.</p><p class="sv-nsk-sist">${l ? `Sist kl. ${hm(BL.ms(l.t))}, for ${BL.dur(gatt(BL.ms(l.t), now))} siden` : ''}</p>`}<p class="sv-nsk-trott">${T.trott}</p>`
     : `<p class="sv-nsk-lab">Neste mat</p><p class="sv-nsk-tid num">${BL.live || l ? hm(n.t).replace(':', '<i>:</i>') : VENT}</p><p class="sv-nsk-om">${BL.live || l ? 'om ' + BL.dur(n.t - Math.floor(now / M) * M) : henter() ? 'Henter loggen' : 'Loggen er ikke hentet'}</p><div class="sv-nsk-vei" aria-hidden="true"><i style="width:${(andel * 100).toFixed(1)}%"></i></div><p class="sv-nsk-sist">${l ? `Sist ${hm(BL.ms(l.t))}, for ${BL.dur(gatt(BL.ms(l.t), now))} siden` : BL.live ? 'Ingen måltider er ført ennå.' : VENT}</p>`);
+  const hvis = t => BL.tvil ? esc(BL.barnNavn(BL.barn)) + (t ? ', ' + t : '') : t;
   const f = a && !glemt && matUnderSovn(a, now), kn = (k, t, u = '', c = '') => `<button type="button" class="${c}" data-k="${k}" data-ns="${k}"><b>${t}</b>${u ? `<span>${u}</span>` : ''}</button>`;
-  tegn($('sv-nsk-kn'), (som && !(gap && !sover) ? kn('mat', likSist(nskMat) ? 'Mat som sist' : 'Før mat', esc(som), 'sv-nsk-mat') : kn('skjema', 'Før mat i skjemaet', gap ? 'velg når babyen spiste' : '', 'sv-nsk-mat')) + kn('v', 'Våt') + kn('a', 'Bæsj') + kn('va', 'Begge') +
-    (glemt ? kn('rett', 'Glemte dere å trykke «Våknet»?', 'over 12 timer', 'sv-nsk-hel') : a ? kn('sovn', 'Våknet', 'sover siden ' + hm(a.s), f && now - f > 5 * M ? 'sv-nsk-halv' : 'sv-nsk-hel') + (f && now - f > 5 * M ? kn('da', 'Våknet ' + hm(f), 'da babyen fikk mat', 'sv-nsk-halv') : '') : kn('sovn', 'Sovnet', x.le != null && now - x.le < S.MAX ? 'våken i ' + BL.dur(gatt(x.le, now)) : '', 'sv-nsk-hel')));
+  tegn($('sv-nsk-kn'), (som && !(gap && !sover) ? kn('mat', likSist(nskMat) ? 'Mat som sist' : 'Før mat', hvis(esc(som)), 'sv-nsk-mat') : kn('skjema', 'Før mat i skjemaet', gap ? 'velg når babyen spiste' : '', 'sv-nsk-mat')) + kn('v', 'Våt') + kn('a', 'Bæsj') + kn('va', BL.tvil ? 'Våt og bæsj' : 'Begge') +
+    (glemt ? kn('rett', 'Glemte dere å trykke «Våknet»?', hvis('over 12 timer'), 'sv-nsk-hel') : a ? kn('sovn', 'Våknet', hvis('sover siden ' + hm(a.s)), f && now - f > 5 * M ? 'sv-nsk-halv' : 'sv-nsk-hel') + (f && now - f > 5 * M ? kn('da', 'Våknet ' + hm(f), 'da babyen fikk mat', 'sv-nsk-halv') : '') : kn('sovn', 'Sovnet', hvis(x.le != null && now - x.le < S.MAX ? 'våken i ' + BL.dur(gatt(x.le, now)) : ''), 'sv-nsk-hel')));
   const r = BL.L.filter(e => { const t = BL.ms(e.t); return t > now - 3 * H && t <= now + M; }).slice(0, 15);
   tegn($('sv-nsk-siste'), `<h3>Siste 3 timer</h3>${r.length ? `<ul>${r.map(e => `<li data-k="${esc(e.id)}"><time>${esc(String(e.t).slice(11, 16))}</time><span>${esc(BL.line(e))}</span></li>`).join('')}</ul>` : BL.live ? '<p>Ingenting er ført de siste tre timene.</p>' : `<p>${VENT}</p>`}`);
   nskLyd();
@@ -474,17 +487,17 @@ function nskTegn() {
 function nskLyd() { if (!nskApen) return; const x = LYD.naa(), on = LYD.spiller(); tegn($('sv-nsk-lyd'), `<button type="button" data-ns="lyd"><b>${on ? 'Stopp lyden' : 'Spill ' + x.navn.toLowerCase()}</b><span>${on ? x.navn + ', ' + (x.toner ? 'toner ut' : 'stopper ' + hm(x.slutt)) : x.tid === 60 ? '1 time' : x.tid + ' min'}</span></button><p class="sv-nsk-fot">${T.lyd}</p>`); }
 async function nskGjor(k, b) {
   if (k === 'lukk') return nskLukk(); if (k === 'skjema') return UI.logg('mat'); if (k === 'rett') return TOPP.rett(); if (k === 'lyd') { LYD.spiller() ? LYD.stopp() : LYD.start(); return; }
-  if (!BL.klar()) return; const now = Date.now(); if (now - (nskTrykk[k] || 0) < 1500) return; nskTrykk[k] = now;
+  if (!BL.klar()) return; const now = Date.now(), n = BL.barn; if (now - (nskTrykk[n + k] || 0) < 1500) return; nskTrykk[n + k] = now;
   b.disabled = true;
   try {
-    if (k === 'sovn' || k === 'da') { if (now - trykk < 1500) return; trykk = now; if (S.aktiv()) await vakne(k === 'da' ? matUnderSovn(S.aktiv(), now) : undefined); else if (await S.start()) vaknet = null; return; }
+    if (k === 'sovn' || k === 'da') { if (now - (trykk[n] || 0) < 1500) return; trykk[n] = now; if (S.aktiv()) await vakne(k === 'da' ? matUnderSovn(S.aktiv(), now) : undefined); else if (await S.start()) vaknet = null; return; }
     const o = { t: BL.loc(now) };
     if (k === 'mat') {
       const f = BL.nettopp('mat'), m = nskMat; if (!m) return;
       if (f && !await UI.ask('Mat er alt ført', `${BL.line(f)}, kl. ${hm(BL.ms(f.t))}${f.av ? ', av ' + f.av : ''}. Vil dere føre et måltid til?`, 'Før likevel')) return;
       Object.assign(o, m);
     } else Object.assign(o, { k: 'bleie', v: k.includes('v'), a: k.includes('a') });
-    await BL.add(o);
+    await BL.som(n, () => BL.add(o));
   } catch (e) { console.error(e); BL.say('Ikke lagret. Prøv igjen.'); } finally { b.disabled = false; nskTegn(); }
 }
 TOPP.natt = b => nskAapne(b);

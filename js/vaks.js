@@ -39,7 +39,7 @@ function arkHTML() {
   const punkt = (t, art, slag, inni) => { const y = t && aar(t), nytt = har && y !== forrige; if (nytt) forrige = y; return `${nytt ? `<li class="hj-aar num">${y}</li>` : ''}<li class="hj-pkt${har ? '' : ' vk-uten'}">${dato(t)}${ring(art)}<div><p class="hj-slag">${slag}</p>${inni}</div></li>`; };
   const rader = [...tilskudd().map(t => ({ nr: t.nr, t: t.fra, h: () => punkt(t.fra, DR, uker(t.nr / 7) + om(t.fra), `<h3>${esc(t.d.navn)}</h3><p>Hver dag${t.m ? ` til babyen er ${t.m} måneder${t.til ? `, ${medAar(t.til)}` : ''}` : ''}.${t.m === 6 && BLI.PAPIR?.[t.d.k]?.lenger ? ' ' + esc(BLI.PAPIR[t.d.k].lenger) : ''}</p>`) })),
     ...besok().map(g => ({ nr: g.nr, t: g.d, h: () => punkt(g.d, VX, `${g.a}${om(g.d)}${klokke(avtale(g))}`, g.l.map(v => vaksine(v, g)).join('')) }))].sort((p, q) => p.t - q.t || p.nr - q.nr);
-  return `${har ? '' : `<p class="merk">${ikon('info')}<span>Legg inn fødselsdatoen under «Om babyen», så står datoene her.</span></p><button type="button" class="btn btn--main hj-luft vk-om" data-logg="innst">Åpne «Om babyen»</button>`}
+  return `${har ? '' : `<p class="merk">${ikon('info')}<span>Legg inn fødselsdatoen under «${BL.omArket()}», så står datoene her.</span></p><button type="button" class="btn btn--main hj-luft vk-om" data-logg="innst">Åpne «${BL.omArket()}»</button>`}
     <p class="hj-ingress">Datoene regnes fra fødselsdatoen, også når babyen kom for tidlig. Helsestasjonen setter de nøyaktige timene.</p><ol class="hj-plan">${rader.map(r => r.h()).join('')}</ol>${kilderHTML(BLI.VSRC)}`;
 }
 ui.form('vaks', () => { BL.hjelp.ark({ id: 'vaks', title: 'Vaksiner og tilskudd', body: '<div class="sheet-body" id="vk-ark"></div>', tegn: el => BL.hjelp.sett(el.querySelector('#vk-ark'), arkHTML()) }); });

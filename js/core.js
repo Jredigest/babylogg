@@ -1,5 +1,5 @@
 (() => {
-const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.4';
+const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.5';
 const p2 = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const loc = d => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -20,7 +20,7 @@ const nar = t => { const s = sod(t); return s === dag0() ? 'kl. ' + hm(t) : s ==
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const strip = ({ id, key, venter, ...r }) => r;
 const HK = {}, on = (e, f) => { (HK[e] ??= []).push(f); return () => { HK[e] = HK[e].filter(x => x !== f); }; };
-const fire = (e, ...a) => { for (const f of HK[e] || []) { try { f(...a); } catch (x) { console.error(x); } } };
+const fire = (e, ...a) => { const g = iBruk, h = tvil() ? barnNr : 1; if (g !== h) bruk(h); try { for (const f of HK[e] || []) { try { f(...a); } catch (x) { console.error(x); } } } finally { if (g !== h && SETT[g]) bruk(g); } };
 const OPT = {
   mate: [['bryst', 'Bryst'], ['flaske', 'Flaske'], ['kopp', 'Kopp'], ['sonde', 'Sonde']],
   inn: [['mm', 'Morsmelk'], ['mme', 'Erstatning'], ['mix', 'Blanding']],
@@ -55,10 +55,29 @@ const farge = e => e.k === 'bleie' && e.a && !e.v ? '--poo' : TYPE[e.g != null ?
 const antall = e => e?.k === 'bleie' && Number.isInteger(e.n) && e.n > 1 ? Math.min(e.n, 9) : 1;
 const bleieNavn = e => { const n = antall(e); return n > 1 ? `${n} ${e.v ? 'våte bleier' : e.a ? 'bleier' : 'tørre bleier'}${e.a ? ' med bæsj' : ''}` : e.v && e.a ? 'Våt og bæsj' : e.v ? 'Våt bleie' : e.a ? 'Bæsj' : 'Tørr bleie'; };
 let db = null, L = [], eldreProver = [], W = [], A = [], Q = [], T = [], P = [], I = {}, live = false, harI = false;
+const EGNE = ['navn', 'fodt', 'fvekt', 'kjonn', 'ern', 'hver', 'start', 'mlm'];
+let Ir = {}, ALT = { L, W, A, Q, E: eldreProver }, SETT = { 1: { L, W, A, Q, E: eldreProver, I }, 2: null }, barnNr = 1, iBruk = 1, inni = 0; try { if (localStorage.getItem('bl-barn') === '2') barnNr = 2; } catch {}
+const tvil = () => Ir.antall === 2;
+const barnAv = r => r?.barn === 'b' || r?.k === 'pump' ? 'b' : r?.barn === '2' ? 2 : 1, hos = (r, n) => { const b = barnAv(r); return b === 'b' || b === n; };
+function flat(n) { if (n !== 2) return Ir; const o = { ...Ir }; for (const k of EGNE) { delete o[k]; const v = Ir[k + '2'] ?? (k === 'hver' || k === 'start' ? Ir[k] : null); if (v != null) o[k] = v; } return o; }
+function fordel() {
+  const en = n => { const s = { I: flat(n) }; for (const k in ALT) s[k] = ALT[k].every(r => hos(r, n)) ? ALT[k] : ALT[k].filter(r => hos(r, n)); return s; };
+  SETT = { 1: en(1), 2: tvil() ? en(2) : null }; bruk(tvil() ? inni ? iBruk : barnNr : 1);
+}
+function bruk(n) { const s = SETT[n]; iBruk = n; ({ L, W, A, Q, I } = s); eldreProver = s.E; }
+function som(n, f) { if (!tvil() || n === iBruk) return f(); const g = iBruk; inni++; bruk(n); try { return f(); } finally { inni--; bruk(tvil() ? g : 1); } }
+function velgBarn(n) { n = +n === 2 ? 2 : 1; if (!tvil() || n === barnNr) return false; barnNr = n; try { localStorage.setItem('bl-barn', n); } catch {} bruk(n); fire('barn', n); fire('render'); return true; }
+const egetNavn = n => String(SETT[n]?.I.navn ?? '').trim(), navnet = n => egetNavn(n) || `Baby ${n}`;
+function bok(n) { const a = egetNavn(n), b = egetNavn(3 - n), f = (s, k) => [...s].slice(0, k).join('').replace(/^./u, c => c.toUpperCase()); return !a ? String(n) : f(a, 1) !== f(b, 1) ? f(a, 1) : f(a, 2) !== f(b, 2) ? f(a, 2) : String(n); }
+const omArket = () => tvil() ? 'Om barna' : 'Om babyen';
+const barna = () => tvil() ? [1, 2].map(n => ({ n, navn: navnet(n), bok: bok(n) })) : [];
+const medBarn = (r, n) => { const { barn, ...x } = r; return n === 'b' || +n === 2 ? { ...x, barn: String(n) } : x; };
+const merket = (o, n = iBruk) => { const { barn, ...r } = o; return tvil() && r.k !== 'pump' ? medBarn(r, barn === undefined ? n : barn) : r; };
+const LITEN = /^(Lagret|Sovnet|Våknet|Krysset|Endringen|Slettet|Ført|Spørsmålet|Hud|Søvn|Haken|Svaret|Ikke|Den|Nå)(?![a-zæøå])/, navngi = (m, r) => !tvil() || barnAv(r) === 'b' ? m : `${navnet(barnAv(r))}: ${m.replace(LITEN, s => s.toLowerCase())}`;
 const say = (m, undo) => { if (BL.ui?.toast) BL.ui.toast(m, undo); };
 let hvem = ''; try { hvem = localStorage.getItem('bl-hvem') || ''; } catch {}
 const setHvem = n => { hvem = String(n || '').trim().slice(0, 20); try { localStorage.setItem('bl-hvem', hvem); } catch {} fire('render'); };
-const finn = key => { const [c, id] = String(key).split('/'); return (c === 'vekt' ? W : c === 'avtaler' ? A : c === 'sporsmal' ? Q : c === 'tips' ? T : c === 'papirer' ? P : L).find(e => e.id === id) || (c === 'log' ? eldreProver.find(e => e.id === id) : undefined); };
+const finn = key => { const [c, id] = String(key).split('/'); return (c === 'vekt' ? ALT.W : c === 'avtaler' ? ALT.A : c === 'sporsmal' ? ALT.Q : c === 'tips' ? T : c === 'papirer' ? P : ALT.L).find(e => e.id === id) || (c === 'log' ? ALT.E.find(e => e.id === id) : undefined); };
 const fast = x => JSON.stringify(x ?? null, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, v[n]])) : v), lik = (a, b) => fast(a) === fast(b);
 const HENTER = 'Henter loggen …', UTEN = 'Lokal lagring er ikke tilgjengelig i denne nettleseren.', VENTLINJE = 'Vent til loggen er hentet.', LESER = 'Denne loggen lagres lokalt på denne telefonen.';
 let eier = null, kan = null;
@@ -131,7 +150,7 @@ async function put(path, data, { feil = '', taus = false } = {}) {
 }
 const sagt = (u, m) => u === 'ko' ? 'Ikke lagret ennå. Telefonen prøver igjen av seg selv.' : m;
 const angre = (gjor, feil = 'Ikke angret. Raden står fortsatt i loggen.') => { const f = async () => { if (!await gjor()) say(feil, f); }; return f; };
-async function add(o, melding, col = 'log', sti) { const p = sti || col + '/' + nid(), r = medPlan({ ...o }); if (hvem && !r.av) r.av = hvem; const u = await put(p, r); if (!u) return null; say(sagt(u, melding || `${line(r)}, kl. ${String(r.t).slice(11, 16)}`), angre(() => put(p, null, { taus: true }))); return p; }
+async function add(o, melding, col = 'log', sti) { const p = sti || col + '/' + nid(), r = merket(medPlan({ ...o })); if (hvem && !r.av) r.av = hvem; const u = await put(p, r); if (!u) return null; say(navngi(sagt(u, melding || `${line(r)}, kl. ${String(r.t).slice(11, 16)}`), r), angre(() => put(p, null, { taus: true }))); return p; }
 const medPlan = r => { if (r.pl === undefined && r.k === 'mat' && r.mate !== 'bryst' && r.ml > 0 && I.mlm > 0) r.pl = +I.mlm; if (r.pl == null) delete r.pl; return r; };
 const SAMMEN = [['mate', 'ml', 'inn', 'mm', 'min', 'mv', 'mh'], ['v', 'a', 'farge', 'n'], ['svar', 'svt']], SAMMENPROVE = [['hva', 'v', 'maate', 'navn', 'enhet']];
 const grupper = (felt, ...r) => { const S = r.some(x => x?.k === 'prove') ? SAMMENPROVE : SAMMEN; return [...S, ...felt.filter(f => !S.flat().includes(f)).map(f => [f])]; };
@@ -152,14 +171,15 @@ async function endre(key, o, melding = 'Endringen er lagret.', gml) {
   const f = finn(key), naa = f ? strip(f) : null; let r = o, m = melding;
   if (!naa && gml) { if (!klar()) return false; if (!await BL.ui?.ask?.('Raden er slettet', 'Den ble slettet på den andre telefonen. Skal den føres på nytt?', 'Før på nytt')) return false; m = 'Ført på nytt.'; }
   if (naa && gml && !lik(naa, gml)) { r = flettRad(gml, naa, o); m = 'Lagret. Det den andre telefonen endret, er med.'; }
+  if (naa && barnAv(naa) !== barnAv(r)) { if (r.k === 'mat') { const { pl, ...x } = r; r = som(barnAv(r), () => medPlan(x)); } m = barnAv(r) === 'b' ? 'Gjelder nå begge.' : `Flyttet til ${navnet(barnAv(r))}.`; } else m = navngi(m, r);
   const u = await put(key, r); if (!u) return false; say(sagt(u, m), naa ? angre(() => put(key, naa, { taus: true }), 'Ikke angret. Endringen står fortsatt i loggen.') : gml ? angre(() => put(key, null, { taus: true })) : null); return true;
 }
 async function slett(key, melding = 'Slettet.') {
   const e = finn(key); if (!e) { if (!klar()) return false; say('Den er alt slettet.'); return true; }
   const r = strip(e), u = await put(key, null, { feil: 'Ikke slettet. Prøv igjen om litt.' }); if (!u) return false;
-  say(u === 'ko' ? 'Ikke slettet ennå. Telefonen prøver igjen av seg selv.' : melding, angre(() => put(key, r, { taus: true }), 'Ikke gjenopprettet. Prøv igjen.')); return true;
+  say(navngi(u === 'ko' ? 'Ikke slettet ennå. Telefonen prøver igjen av seg selv.' : melding, r), angre(() => put(key, r, { taus: true }), 'Ikke gjenopprettet. Prøv igjen.')); return true;
 }
-async function innstill(delta) { if (!klar()) return false; if (!harI) { say(VENTLINJE); return false; } const o = { ...I, ...delta }; for (const k in o) if (o[k] == null || o[k] === '') delete o[k]; return !!await put('innstillinger/barn', o); }
+async function innstill(delta, n = iBruk) { if (!klar()) return false; if (!harI) { say(VENTLINJE); return false; } const d = n === 2 ? Object.fromEntries(Object.entries(delta).map(([k, v]) => [EGNE.includes(k) ? k + '2' : k, v])) : delta, o = { ...Ir, ...d }; for (const k in o) if (o[k] == null || o[k] === '') delete o[k]; return !!await put('innstillinger/barn', o); }
 const SAMLINGER = ['tips', 'log', 'vekt', 'avtaler', 'sporsmal', 'innstillinger', 'papirer'];
 async function hentAlt() {
   if (!db) throw { code: 'unavailable' }; const ut = {};
@@ -268,7 +288,7 @@ function varer(k, ord) {
   const biter = (from, to) => { const now = Date.now(), l = SL(), o = []; for (let i = 0; i < l.length; i++) { const f = slutt(l, i, now); if (f == null) continue; const a = Math.max(l[i].s, from), b = Math.min(f, to); if (b > a) o.push({ a, b, id: l[i].id, on: l[i].on }); } return o; };
   let opptatt = false; const en = (f, nei) => async (...a) => { if (opptatt) return nei; opptatt = true; try { return await f(...a); } finally { opptatt = false; } };
   const start = en(async function (t = Date.now(), felt = {}) {
-    if (!klar()) return null; const now = Date.now(); t = ms(loc(t));
+    if (!klar()) return null; const now = Date.now(), nr = iBruk; t = ms(loc(t));
     if (t > now + M) { say('Tidspunktet er frem i tid. Sjekk klokken.'); return null; }
     if (now - t > MAX) { say('Det er over 12 timer siden. Velg en senere tid.'); return null; }
     const a = aktiv(now);
@@ -278,11 +298,11 @@ function varer(k, ord) {
       if (!await BL.ui?.ask?.(ord.alt, `${ord.okten} fra ${nar(a.s)} står som pågående. Skal den avsluttes kl. ${hm(t)}, så en ny starter da?`, 'Avslutt og start ny')) return null;
       const op = 'log/' + a.id, old = strip(a.e), np = 'log/' + nid();
       if (!await put(op, { ...old, slutt: loc(t) })) return null;
-      const u = await put(np, { k, t: loc(t), ...felt, ...(hvem ? { av: hvem } : {}) }); if (!u) { await put(op, old, { taus: true }); return null; }
-      say(sagt(u, `${ord.start} kl. ${hm(t)}. Den forrige er avsluttet.`), angre(async () => await put(np, null, { taus: true }) && put(op, old, { taus: true }), 'Ikke angret. Sjekk tidene i loggen.')); return np;
+      const ny = merket({ k, t: loc(t), ...felt, ...(hvem ? { av: hvem } : {}) }, nr), u = await put(np, ny); if (!u) { await put(op, old, { taus: true }); return null; }
+      say(navngi(sagt(u, `${ord.start} kl. ${hm(t)}. Den forrige er avsluttet.`), ny), angre(async () => await put(np, null, { taus: true }) && put(op, old, { taus: true }), 'Ikke angret. Sjekk tidene i loggen.')); return np;
     }
     const le = sist(now); if (le != null && t < le) { say(`Den forrige sluttet kl. ${hm(le)}. Velg en senere tid, eller endre den forrige.`); return null; }
-    return add({ k, t: loc(t), ...felt }, `${ord.start} kl. ${hm(t)}.`);
+    return som(nr, () => add({ k, t: loc(t), ...felt }, `${ord.start} kl. ${hm(t)}.`));
   }, null);
   const stopp = en(async function (t = Date.now(), info) {
     if (!klar()) return { err: 'live' }; const now = Date.now(), a = aktiv(now); if (!a) { say(ord.ingen); return { err: 'none' }; }
@@ -293,11 +313,11 @@ function varer(k, ord) {
     if (t - a.s > MAX) { say('Over 12 timer er for lenge. Sjekk tidene.'); fire('rett', k, a); return { err: 'long', a }; }
     const p = 'log/' + a.id, old = strip(a.e), o = { ...old, slutt: loc(t) };
     if (info) for (const f in info) if (info[f]) o[f] = info[f]; else delete o[f];
-    const u = await put(p, o); if (!u) return { err: 'put' };
-    const par = SL().filter(x => x.on && x.id !== a.id && Math.abs(x.s - a.s) <= 5 * M).map(x => ['log/' + x.id, strip(x.e)]); for (const [q, r] of par) await put(q, { ...r, slutt: loc(t) }, { taus: true });
-    say(sagt(u, `${ord.slutt} kl. ${hm(t)} etter ${dur(t - a.s)}.`), angre(async () => { for (const [q, r] of par) await put(q, r, { taus: true }); return put(p, old, { taus: true }); }, 'Ikke angret. Slutten står fortsatt i loggen.')); return { p, id: a.id, s: a.s, f: t };
+    const par = SL().filter(x => x.on && x.id !== a.id && Math.abs(x.s - a.s) <= 5 * M).map(x => ['log/' + x.id, strip(x.e)]), u = await put(p, o); if (!u) return { err: 'put' };
+    for (const [q, r] of par) await put(q, { ...r, slutt: loc(t) }, { taus: true });
+    say(navngi(sagt(u, `${ord.slutt} kl. ${hm(t)} etter ${dur(t - a.s)}.`), old), angre(async () => { for (const [q, r] of par) await put(q, r, { taus: true }); return put(p, old, { taus: true }); }, 'Ikke angret. Slutten står fortsatt i loggen.')); return { p, id: a.id, s: a.s, f: t };
   }, { err: 'opptatt' });
-  const felt = async (id, delta) => { if (!klar()) return false; const e = L.find(x => x.id === id); if (!e) return false; const o = { ...strip(e), ...delta }; for (const f in delta) if (delta[f] == null || delta[f] === false) delete o[f]; return !!await put('log/' + id, o); };
+  const felt = async (id, delta) => { if (!klar()) return false; const e = ALT.L.find(x => x.id === id); if (!e) return false; const o = { ...strip(e), ...delta }; for (const f in delta) if (delta[f] == null || delta[f] === false) delete o[f]; return !!await put('log/' + id, o); };
   return { k, MAX, okter: SL, slutt, aktiv, sist, total, biter, start, stopp, felt };
 }
 const sovn = varer('sovn', { start: 'Sovnet', slutt: 'Våknet', alt: 'Babyen sover allerede', okten: 'Søvnen', ingen: 'Ingen søvn pågår nå.', lenge: 'Søvnen som står som pågående, har vart over 12 timer.' });
@@ -309,13 +329,13 @@ const drStart = d => { if (!I.fodt) return null; const x = D(I.fodt); x.setHours
 const drMnd = k => k === 'dvit' ? 12 : I.fvekt >= 2000 && I.fvekt <= 2500 ? 6 : I.fvekt && I.fvekt < 2000 ? 12 : 0;
 const lagrer = {};
 async function giDraper(k) {
-  if (lagrer[k]) return null; const d = DR.find(x => x.k === k), alt = () => { const g = gitt(k); if (g) say(`Allerede gitt i dag kl. ${String(g.t).slice(11, 16)}.`); return !!g; };
-  if (alt() || !klar()) return null; lagrer[k] = true;
+  const n = iBruk, nk = k + n; if (lagrer[nk]) return null; const d = DR.find(x => x.k === k), alt = () => som(n, () => { const g = gitt(k); if (g) say(navngi(`Allerede gitt i dag kl. ${String(g.t).slice(11, 16)}.`, g)); return !!g; });
+  if (alt() || !klar()) return null; lagrer[nk] = true;
   try {
     const s = drStart(d);
-    if ((s == null || Date.now() < s) && (!await BL.ui?.ask?.(s == null ? 'Fødselsdatoen mangler' : `${d.navn} starter ${dato(s)}`, s == null ? `Helsedirektoratet anbefaler start ved ${d.ved}. Legg inn fødselsdatoen under «Om babyen». Skal ${d.navn} føres som gitt nå likevel?` : `Helsedirektoratet anbefaler start ved ${d.ved}. Skal ${d.navn} føres som gitt i dag likevel?`, 'Før likevel') || alt())) return null;
-    return await add({ k: 'dr', hva: k, t: loc(new Date()) }, d.navn + ' er ført som gitt.');
-  } finally { delete lagrer[k]; }
+    if ((s == null || Date.now() < s) && (!await BL.ui?.ask?.(s == null ? 'Fødselsdatoen mangler' : `${d.navn} starter ${dato(s)}`, s == null ? `Helsedirektoratet anbefaler start ved ${d.ved}. Legg inn fødselsdatoen under «${omArket()}». Skal ${d.navn} føres som gitt nå likevel?` : `Helsedirektoratet anbefaler start ved ${d.ved}. Skal ${d.navn} føres som gitt i dag likevel?`, 'Før likevel') || alt())) return null;
+    return await som(n, () => add({ k: 'dr', hva: k, t: loc(new Date()) }, d.navn + ' er ført som gitt.'));
+  } finally { delete lagrer[nk]; }
 }
 function oppsummering() {
   const now = new Date(), o = [`${I.navn || 'Babyen vår'}: oppsummering ${now.toLocaleDateString('nb-NO')} kl. ${hm(now)}`], sv = svang(), b = [alderTekst(), sv?.sikker ? `født i uke ${ukeDag(sv.dager)}` : I.tidlig ? `født ${I.tidlig} uker for tidlig` : '', I.fvekt ? `${no(I.fvekt)} g ved fødsel` : ''].filter(Boolean);
@@ -329,8 +349,8 @@ function oppsummering() {
 }
 const HOT = {}, hot = (navn, get, set) => { HOT[navn] = { get, set }; if (hotData && hotData[navn] !== undefined) { const d = hotData[navn]; delete hotData[navn]; try { set(d); } catch (x) { console.error(x); } } };
 let hotData = null;
-const BL = { PROVER, MAATE, proveOrd, prover: proveliste, proveserier, VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, drMnd, giDraper, oppsummering, hot, setHvem,
-  get L() { return L; }, get W() { return W; }, get A() { return A; }, get Q() { return Q; }, get T() { return T; }, get P() { return P; }, get I() { return I; }, get live() { return live; }, get db() { return db; }, get status() { return status; }, get mangler() { return live ? '' : basis || HENTER; }, get fraDag() { return fraDag; }, get hvem() { return hvem; }, get eier() { return eier; }, get kanLagre() { return kan; }, get venter() { return KO.size; } };
+const BL = { PROVER, MAATE, proveOrd, prover: proveliste, proveserier, VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, drMnd, giDraper, oppsummering, hot, setHvem, EGNE, som, velgBarn, barna, barnAv, medBarn, merket, navngi, omArket, barnNavn: navnet, barnBok: bok,
+  get L() { return L; }, get W() { return W; }, get A() { return A; }, get Q() { return Q; }, get T() { return T; }, get P() { return P; }, get I() { return I; }, get barn() { return iBruk; }, get tvil() { return tvil(); }, get raa() { return Ir; }, get alt() { return ALT; }, get live() { return live; }, get db() { return db; }, get status() { return status; }, get mangler() { return live ? '' : basis || HENTER; }, get fraDag() { return fraDag; }, get hvem() { return hvem; }, get eier() { return eier; }, get kanLagre() { return kan; }, get venter() { return KO.size; } };
 for (const k of Object.keys(BL)) { const d = Object.getOwnPropertyDescriptor(BL, k); if ('value' in d) d.writable = false; d.configurable = false; Object.defineProperty(BL, k, d); }
 window.BL = BL;
 let dagen = loc(new Date()).slice(0, 10);
@@ -343,25 +363,25 @@ const V = []; let Wr = [], Ar = [], Qr = [], Pr = [], fraDag = 0, bunn = '';
 function flett() {
   const l = new Map(), p0 = new Map(Pr.map(r => [r.id, r])), w = new Map(Wr.map(r => [r.id, r])), av = new Map(Ar.map(r => [r.id, r])), q = new Map(Qr.map(r => [r.id, r])), nyest = (a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0; for (const v of V) for (const r of v.rader) l.set(r.id, r);
   for (const [p, x] of KO) { const [c, id] = p.split('/'), m = c === 'vekt' ? w : c === 'avtaler' ? av : c === 'sporsmal' ? q : l; if (x.d) m.set(id, { ...x.d, id, venter: true }); else m.delete(id); if (m === l) p0.delete(id); }
-  eldreProver = [...p0.values()].filter(e => !l.has(e.id));
-  L = [...l.values()].filter(e => e.t).sort(nyest); W = [...w.values()].filter(e => e.t && e.g).sort(nyest); A = [...av.values()].filter(e => e.t).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.id < b.id ? -1 : 1);
-  Q = [...q.values()].filter(e => String(e.txt ?? '').trim()).sort((a, b) => { const x = String(a.t || '~'), y = String(b.t || '~'); return x < y ? -1 : x > y ? 1 : 0; });
+  ALT.E = [...p0.values()].filter(e => !l.has(e.id));
+  ALT.L = [...l.values()].filter(e => e.t).sort(nyest); ALT.W = [...w.values()].filter(e => e.t && e.g).sort(nyest); ALT.A = [...av.values()].filter(e => e.t).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.id < b.id ? -1 : 1);
+  ALT.Q = [...q.values()].filter(e => String(e.txt ?? '').trim()).sort((a, b) => { const x = String(a.t || '~'), y = String(b.t || '~'); return x < y ? -1 : x > y ? 1 : 0; }); fordel();
 }
 const lytt = (q, f, feil, n = 0) => q.onSnapshot(f, e => { if (e?.code === 'unavailable' && n < 30) setTimeout(() => lytt(q, f, feil, n + 1), Math.min(60000, 3000 * 2 ** n)); else feil(e); });
 const rows = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
 function vindu(fra, til, gammelt, ok, feil) {
   const v = { rader: [], fra, til, her: false }; V.push(v); let q = db.collection('log').where('t', '>=', fra); if (til) q = q.where('t', '<', til);
-  lytt(q.orderBy('t', 'desc').limit(1000), s => { v.rader = rows(s); if (gammelt || !s.metadata?.fromCache) v.her = true; flett(); regn(); ok(s, v); fire('render'); }, feil);
+  lytt(q.orderBy('t', 'desc').limit(4000), s => { v.rader = rows(s); if (gammelt || !s.metadata?.fromCache) v.her = true; flett(); regn(); ok(s, v); fire('render'); }, feil);
 }
 function regn() { let t = '', v; while ((v = V.find(v => v.her && v.til === t && v.fra !== t))) t = v.fra; fraDag = t ? ms(t) : 0; }
 let venter = null;
 function eldre() {
   if (!db || !live) return Promise.resolve(0); let p = venter;
   if (!p) {
-    const n = L.length, b = bunn, midt = loc(dag0(-15, ms(b))), her = new Set(); let ferdig = false; bunn = loc(dag0(-30, ms(b)));
+    const n = ALT.L.length, b = bunn, midt = loc(dag0(-15, ms(b))), her = new Set(); let ferdig = false; bunn = loc(dag0(-30, ms(b)));
     p = new Promise(f => {
       const slutt = x => { if (!ferdig) { ferdig = true; venter = null; f(x); } };
-      for (const [fra, til] of [[midt, b], [bunn, midt]]) vindu(fra, til, false, (s, v) => { if (ferdig || !v.her) return; her.add(fra); if (her.size === 2) slutt(L.length - n); }, () => { if (!ferdig) bunn = b; slutt(0); });
+      for (const [fra, til] of [[midt, b], [bunn, midt]]) vindu(fra, til, false, (s, v) => { if (ferdig || !v.her) return; her.add(fra); if (her.size === 2) slutt(ALT.L.length - n); }, () => { if (!ferdig) bunn = b; slutt(0); });
     });
     venter = ferdig ? null : p;
   }
@@ -382,13 +402,13 @@ async function start(d) {
     if (alt.every(n => fikk.has(n))) { clearTimeout(tm); if (basis === HENTER || basis.startsWith('Får ikke')) basis = ''; if (!gamle.size) { clearTimeout(gT); gammel = false; } meld(); }
   };
   const d16 = loc(dag0(-16)); bunn = loc(dag0(-33)); vindu(d16, '', true, s => ok(s, 'l'), er); vindu(bunn, d16, true, s => ok(s, 'l2'), er);
-  lytt(db.collection('vekt').orderBy('t', 'desc').limit(300), s => { Wr = rows(s); flett(); ok(s, 'w'); fire('render'); }, er);
-  lytt(db.collection('avtaler').orderBy('t', 'desc').limit(500), s => { Ar = rows(s); flett(); ok(s, 'a'); fire('render'); }, er);
-  lytt(db.collection('sporsmal').orderBy('t').limit(500), s => { Qr = rows(s); flett(); ok(s, 'q'); fire('render'); }, er);
+  lytt(db.collection('vekt').orderBy('t', 'desc').limit(800), s => { Wr = rows(s); flett(); ok(s, 'w'); fire('render'); }, er);
+  lytt(db.collection('avtaler').orderBy('t', 'desc').limit(1000), s => { Ar = rows(s); flett(); ok(s, 'a'); fire('render'); }, er);
+  lytt(db.collection('sporsmal').orderBy('t').limit(1000), s => { Qr = rows(s); flett(); ok(s, 'q'); fire('render'); }, er);
   lytt(db.collection('tips').orderBy('t', 'desc').limit(300), s => { T = rows(s).filter(t => t.txt); fire('render'); }, () => {});
-  lytt(db.collection('log').where('k', '==', 'prove').orderBy('t', 'desc').limit(300), s => { Pr = rows(s); flett(); fire('render'); }, () => {});
+  lytt(db.collection('log').where('k', '==', 'prove').orderBy('t', 'desc').limit(800), s => { Pr = rows(s); flett(); fire('render'); }, () => {});
   lytt(db.collection('papirer').limit(50), s => { P = rows(s); fire('render'); }, () => {});
-  lytt(db.doc('innstillinger/barn'), s => { I = { ...(s.data() || {}) }; ok(s, 'i'); fire('render'); }, er);
+  lytt(db.doc('innstillinger/barn'), s => { Ir = { ...(s.data() || {}) }; fordel(); ok(s, 'i'); fire('render'); }, er);
 }
 const h = null;
 const go = () => start(null);

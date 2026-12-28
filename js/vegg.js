@@ -13,7 +13,7 @@ function ordene() {
 }
 function tegnStripe() {
   if (!ligger.matches || ui.fane !== 'kalender') return; const [a, b, k = ''] = ordene();
-  BL.tegn(stripe, `<span class="ring ring--s" style="--hue:var(--feed)">${ui.bilde('bottle')}</span><span class="row-main"><b class="num">${a}</b><span class="num ${k}">${b}</span></span>${ui.ikon('plus')}`);
+  BL.tegn(stripe, `<span class="ring ring--s" style="--hue:var(--feed)">${ui.bilde('bottle')}</span><span class="row-main"><b class="num${BL.tvil ? ' tv-vg' : ''}">${BL.tvil ? BL.tv.ikon(BL.barn) : ''}${a}</b><span class="num ${k}">${b}</span></span>${ui.ikon('plus')}`);
 }
 for (const n of ['render', 'tick', 'tab']) BL.on(n, () => trygt('neste mat', tegnStripe)); ligger.addEventListener('change', () => { trygt('neste mat', tegnStripe); BL.fire('render'); });
 const hjemme = () => window.KalenderHjem && typeof window.KalenderHjem.hjem === 'function' ? window.KalenderHjem : null;

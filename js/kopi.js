@@ -6,8 +6,8 @@ const har = (o, k) => Object.hasOwn(o || {}, k), erObj = x => !!x && typeof x ==
 const hentL = k => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }, huskL = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} };
 const dag = t => BL.dato(t, new Date(t).getFullYear() === new Date().getFullYear() ? undefined : { day: 'numeric', month: 'long', year: 'numeric' });
 const naar = t => (BL.sod(t) === BL.dag0() ? 'i dag ' + BL.nar(t) : BL.sod(t) === BL.dag0(-1) ? BL.nar(t) : dag(t)).replace(/kl\. /, 'kl.' + NB);
-const sist = () => { const a = BL.ms(BL.I.kopi), t = Math.max(isFinite(a) ? a : 0, hentL('bl-kp-sist')); return t && t < Date.now() + DAY ? t : 0; };
-const eldste = () => Math.min(Infinity, ...[BL.L.at(-1), BL.W.at(-1)].map(r => r ? +BL.D(r.t) : NaN).filter(isFinite));
+const sist = () => { const a = BL.ms(BL.raa.kopi), t = Math.max(isFinite(a) ? a : 0, hentL('bl-kp-sist')); return t && t < Date.now() + DAY ? t : 0; };
+const eldste = () => Math.min(Infinity, ...[BL.alt.L.at(-1), BL.alt.W.at(-1)].map(r => r ? +BL.D(r.t) : NaN).filter(isFinite));
 const ikkeNaa = () => { const t = hentL('bl-kp-nei'); return t > Date.now() - 7 * DAY && t < Date.now() + DAY; };
 const GAAR = 'bl-kp-gaar', avbrutt = () => hentL(GAAR) > 0 && !S?.gaar, glemL = k => { try { localStorage.removeItem(k); } catch {} };
 const kortet = (t, p, k) => `<section class="card kp-kort" aria-labelledby="kp-kort-t"><h2 id="kp-kort-t">${t}</h2><p>${p}</p><div class="kp-par"><button type="button" class="btn btn--line" data-logg="kopi">${k}</button><button type="button" class="btn btn--quiet" data-kp-nei>Ikke nå</button></div></section>`;
@@ -22,9 +22,9 @@ const K = { vis: 'start', st: 'lager', fil: null, si: '', feil: '', lagret: null
 let S = null, el = null, lager = null, ventT, dl, dlT = 0;
 const hentDl = () => { dl = window.BabyloggFil || null; dlT = Date.now() - 9000; };
 const filMulig = () => K.utenFil ? false : dl ? true : dl === null || Date.now() - dlT > 8000 ? false : undefined;
-const merke = () => { const { kopi, ...i } = BL.I, s = JSON.stringify([BL.L, BL.W, BL.A, BL.Q, BL.T, i]); let h = s.length; for (let n = 0; n < s.length; n++) h = (h * 31 + s.charCodeAt(n)) | 0; return h; };
+const merke = () => { const { kopi, ...i } = BL.raa, s = JSON.stringify([BL.alt.L, BL.alt.W, BL.alt.A, BL.alt.Q, BL.T, i]); let h = s.length; for (let n = 0; n < s.length; n++) h = (h * 31 + s.charCodeAt(n)) | 0; return h; };
 const fersk = () => K.st === 'klar' && !!K.fil && Date.now() - K.fil.laget < 5 * M && K.fil.merke === merke();
-const hel = alt => [['log', BL.L], ['vekt', BL.W], ['avtaler', BL.A], ['sporsmal', BL.Q], ['tips', BL.T], ['papirer', BL.P]].every(([c, l]) => l.every(r => har(alt[c], r.id)));
+const hel = alt => [['log', BL.alt.L], ['vekt', BL.alt.W], ['avtaler', BL.alt.A], ['sporsmal', BL.alt.Q], ['tips', BL.T], ['papirer', BL.P]].every(([c, l]) => l.every(r => har(alt[c], r.id)));
 async function lagKopi() {
   const m = merke(), laget = Date.now(); let alt = await BL.hentAlt();
   if (!hel(alt)) { await sov(1500); alt = await BL.hentAlt(); if (!hel(alt)) throw { code: 'ulik' }; }
@@ -68,16 +68,17 @@ function kopierTekst() {
 async function lagretNaa(f, maate) {
   const t = Date.now(); K.lagret = { n: f.n, venter: f.venter, maate }; K.lagrer = 0; K.si = ''; K.sperret = null; K.byttet = performance.now(); tegn(); if (!el) BL.say(maate === 'fil' ? `Kopien er lagret, med ${fl(f.n, OPPF)}.` : `Loggen er kopiert som tekst, med ${fl(f.n, OPPF)}.`);
   if (BL.kanLagre === false || !BL.live) huskL('bl-kp-sist', t);
-  else if (!await BL.innstill({ kopi: BL.loc(t) })) { huskL('bl-kp-sist', t); BL.say((maate === 'fil' ? 'Kopien er lagret' : 'Loggen er kopiert') + '. Datoen kom ikke med i loggen, så påminnelsen kan komme igjen på den andre telefonen.'); }
+  else if (!await BL.innstill({ kopi: BL.loc(t) }, 1)) { huskL('bl-kp-sist', t); BL.say((maate === 'fil' ? 'Kopien er lagret' : 'Loggen er kopiert') + '. Datoen kom ikke med i loggen, så påminnelsen kan komme igjen på den andre telefonen.'); }
   tegn();
 }
-const MAKS = 10 * 1024 * 1024, ID = /^[A-Za-z0-9_-]{1,64}$/, FELT = /^[\p{L}\p{N}_-]{1,64}$/u, TID = /^20[2-9]\d-\d\d-\d\d(T\d\d:\d\d[\d:.Z+-]{0,12})?$/;
+const MAKS = 20 * 1024 * 1024, ID = /^[A-Za-z0-9_-]{1,64}$/, FELT = /^[\p{L}\p{N}_-]{1,64}$/u, TID = /^20[2-9]\d-\d\d-\d\d(T\d\d:\d\d[\d:.Z+-]{0,12})?$/;
 const sperret = k => k in {} || /^__/.test(k);
-const TYPER = Object.fromEntries([['string', 'k t slutt svt txt svar inn mate farge sted hva maate enhet av navn start tlf fodt termin kjonn'], ['number', 'ml mm min mv mh pl n c g fvekt tidlig hver mlm'], ['boolean', 'v a ok']].flatMap(([t, f]) => f.split(' ').map(k => [k, t])));
-const TIDER = ['t', 'slutt', 'svt', 'fodt', 'termin'], tidOk = v => TID.test(v) && !isNaN(BL.D(v.slice(0, 16)));
+const TYPER = Object.fromEntries([['string', 'k t slutt svt txt svar inn mate farge sted hva maate enhet av navn start tlf fodt termin kjonn navn2 start2 fodt2 kjonn2'], ['number', 'ml mm min mv mh pl n c g fvekt tidlig hver mlm antall fvekt2 hver2 mlm2'], ['boolean', 'v a ok']].flatMap(([t, f]) => f.split(' ').map(k => [k, t])));
+const TIDER = ['t', 'slutt', 'svt', 'fodt', 'fodt2', 'termin'], tidOk = v => TID.test(v) && !isNaN(BL.D(v.slice(0, 16)));
 const verdiOk = (k, v) => FELT.test(k) && !sperret(k) && k !== 'venter' && (v === null || (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' ? v.length <= 20000 : typeof v === 'boolean') && (!TYPER[k] || typeof v === TYPER[k]) && (!TIDER.includes(k) || v === '' || tidOk(v)));
-const radOk = (r, c) => { const l = Object.entries(r), foer = t => BL.ms(t) <= Date.now() + DAY; return l.length > 0 && l.length <= 60 && l.every(([k, v]) => k === 'v' && r.k === 'prove' ? Number.isFinite(v) && v >= 0 : verdiOk(k, v)) && (r.k !== 'prove' || typeof r.v === 'number') && (!/^(log|vekt)$/.test(c) || r.t === undefined || foer(r.t)) && (c !== 'log' || !!r.k && (!r.slutt || foer(r.slutt))); };
-const GRENSE = { fvekt: v => v >= 500 && v <= 7000, hver: v => v >= 1 && v <= 6, mlm: v => v > 0 && v <= 200, tidlig: v => v >= 0 && v <= 17, start: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v), fodt: v => +BL.D(v) <= Date.now(), termin: v => String(v).length === 10, kjonn: v => v === 'j' || v === 'g', ern: v => v === 'mm' || v === 'mme' };
+const radOk = (r, c) => { const l = Object.entries(r), foer = t => BL.ms(t) <= Date.now() + DAY; return l.length > 0 && l.length <= 60 && (!har(r, 'barn') || r.barn === '2' || r.barn === 'b') && l.every(([k, v]) => k === 'v' && r.k === 'prove' ? Number.isFinite(v) && v >= 0 : verdiOk(k, v)) && (r.k !== 'prove' || typeof r.v === 'number') && (!/^(log|vekt)$/.test(c) || r.t === undefined || foer(r.t)) && (c !== 'log' || !!r.k && (!r.slutt || foer(r.slutt))); };
+const GRENSE = { fvekt: v => v >= 500 && v <= 7000, hver: v => v >= 1 && v <= 6, mlm: v => v > 0 && v <= 200, tidlig: v => v >= 0 && v <= 17, start: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v), fodt: v => +BL.D(v) <= Date.now(), termin: v => String(v).length === 10, kjonn: v => v === 'j' || v === 'g', ern: v => v === 'mm' || v === 'mme', antall: v => v === 2 };
+for (const k of ['navn', 'fodt', 'fvekt', 'kjonn', 'ern', 'hver', 'start', 'mlm']) if (GRENSE[k]) GRENSE[k + '2'] = GRENSE[k];
 const IKKE = 'Dette er ikke en kopi fra Babyloggen. Ingenting er endret.';
 function les(tekst) {
   if (tekst.length > MAKS) return { feil: STOR }; const s = tekst.trim(); if (!s) return { feil: 'Det er ingenting her å lese. Velg filen på nytt, eller lim inn hele teksten.' };
@@ -98,7 +99,7 @@ function sammenlign(fil, alt, lagt = new Map(), feltLagt = {}) {
   const r = { fil, nye: [], felt: {}, finnes: 0, endret: 0, lagt, feltLagt, gaar: '', slutt: 0 }, naa = alt.innstillinger?.barn || {};
   for (const x of fil.rader) { const [c, id] = x[0].split('/'); if (!har(alt[c], id)) r.nye.push(x); else if (BL.lik(alt[c][id], x[1])) r.finnes++; else r.endret++; }
   for (const k in fil.barn) if (tom(naa[k])) r.felt[k] = fil.barn[k];
-  const f = String(naa.fodt || '').slice(0, 10), g = String(fil.barn.fodt || '').slice(0, 10); r.annen = !!f && !!g && f !== g;
+  r.annen = ['fodt', 'fodt2'].some(k => { const f = String(naa[k] || '').slice(0, 10), g = String(fil.barn[k] || '').slice(0, 10); return !!f && !!g && f !== g; });
   r.nye.sort((a, b) => String(a[1].t || '') < String(b[1].t || '') ? 1 : -1); return r;
 }
 const feilen = t => { K.leser = false; K.feil = t; tegn(); el?.querySelector('#kp-feil')?.scrollIntoView({ block: 'nearest' }); };
@@ -129,8 +130,8 @@ async function kjor(J, liste, en) { const rest = [...liste]; await Promise.all([
 async function leggTil() {
   const J = S; if (!J || J.gaar || BL.kanLagre === false) return; huskL(GAAR, Date.now());
   Object.assign(J, { gaar: 'legger', stopp: '', hvorfor: '', si: '', angret: false, gjort: 0, alle: J.nye.length, nyLagt: new Set(), fantes: 0, paaRad: 0, sjekket: false, feltIkke: false }); vis('gaar');
-  const f = Object.fromEntries(Object.entries(J.felt).filter(([k]) => tom(BL.I[k])));
-  if (Object.keys(f).length) { if (await BL.innstill(f)) Object.assign(J.feltLagt, f); else { J.stopp = 'nei'; J.hvorfor = grunnen(); J.feltIkke = true; } }
+  const f = Object.fromEntries(Object.entries(J.felt).filter(([k]) => tom(BL.raa[k])));
+  if (Object.keys(f).length) { if (await BL.innstill(f, 1)) Object.assign(J.feltLagt, f); else { J.stopp = 'nei'; J.hvorfor = grunnen(); J.feltIkke = true; } }
   await kjor(J, J.nye, async ([p, r]) => {
     const er = await slaaOpp(p, J); if (er === undefined || J.stopp) return false; if (er || BL.finn(p)) { J.fantes++; return true; }
     const u = await skrivRad(J, p, r); if (!u) return !J.stopp; J.lagt.set(p, r); J.nyLagt.add(p);
@@ -147,28 +148,34 @@ async function angre(J) {
     if (er && !BL.lik(er, r)) J.rort++; else if (er) { const u = await skrivRad(J, p, null); if (!u) return !J.stopp; J.fjernet++; if (u === 'ko' && !f?.venter) J.senere++; }
     J.lagt.delete(p); return true;
   });
-  if (!J.stopp) { const f = Object.fromEntries(Object.entries(J.feltLagt).filter(([k, v]) => BL.lik(BL.I[k], v)).map(([k]) => [k, null])); if (!Object.keys(f).length || await BL.innstill(f)) { J.feltBort = Object.keys(f).length; J.feltLagt = {}; } else { J.stopp = 'nei'; J.hvorfor = grunnen(); } }
+  if (!J.stopp) { const f = Object.fromEntries(Object.entries(J.feltLagt).filter(([k, v]) => BL.lik(BL.raa[k], v)).map(([k]) => [k, null])); if (!Object.keys(f).length || await BL.innstill(f, 1)) { J.feltBort = Object.keys(f).length; J.feltLagt = {}; } else { J.stopp = 'nei'; J.hvorfor = grunnen(); } }
   J.gaar = ''; J.slutt = Date.now(); if (!J.lagt.size) glemL(GAAR); vis('ferdig'); if (!el) BL.say(resultat(J)[0]);
 }
 const ORD = { mat: ['måltid', 'måltider'], bleie: ['bleieskift', 'bleieskift'], sovn: ['søvnperiode', 'søvnperioder'], pump: ['pumping', 'pumpinger'], temp: ['temperatur', 'temperaturer'], hud: ['økt hud mot hud', 'økter hud mot hud'], dr: ['dose dråper', 'doser dråper'], notat: ['notat', 'notater'], prove: ['prøve', 'prøver'] }, ANNET = ['annen oppføring', 'andre oppføringer'];
 const SAML = { vekt: ['vektmåling', 'vektmålinger'], avtaler: ['avtale', 'avtaler'], sporsmal: ['spørsmål', 'spørsmål'], tips: ['tips', 'tips'], papirer: ['papir', 'papirer'] };
 const hva = rader => { const n = new Map(); for (const [p, r] of rader) { const c = p.split('/')[0], o = c !== 'log' ? SAML[c] : har(ORD, r.k) ? ORD[r.k] : ANNET; n.set(o, (n.get(o) || 0) + 1); } return ramse([...n].sort((a, b) => b[1] - a[1]).map(([o, x]) => fl(x, o))); };
-const OM = { navn: v => `navn ${v}`, fodt: v => `født ${dag(+BL.D(v))}`, termin: v => `termin ${dag(+BL.D(v))}`, kjonn: v => v === 'g' ? 'gutt' : 'jente', fvekt: v => `fødselsvekt ${tall(v)}${NB}g`, tidlig: v => `${fl(v, ['uke', 'uker'])} for tidlig`, hver: v => `${fl(v, ['time', 'timer'])} mellom måltidene`, start: v => `fast måltid kl.${NB}${v}`, mlm: v => `avtalt mengde per måltid ${tall(v)}${NB}ml`, tlf: v => `telefon til barsel ${v}`, ern: v => `babyen får mest ${v === 'mm' ? 'morsmelk' : 'erstatning'}` };
-const omHenne = f => ramse(Object.entries(f).map(([k, v]) => esc((har(OM, k) ? OM[k](v) : `${k} ${v}`).slice(0, 70))));
+const OM = { navn: v => `navn ${v}`, fodt: v => `født ${dag(+BL.D(v))}`, termin: v => `termin ${dag(+BL.D(v))}`, kjonn: v => v === 'g' ? 'gutt' : 'jente', fvekt: v => `fødselsvekt ${tall(v)}${NB}g`, tidlig: v => `${fl(v, ['uke', 'uker'])} for tidlig`, hver: v => `${fl(v, ['time', 'timer'])} mellom måltidene`, antall: () => 'tvillinger', start: v => `fast måltid kl.${NB}${v}`, mlm: v => `avtalt mengde per måltid ${tall(v)}${NB}ml`, tlf: v => `telefon til barsel ${v}`, ern: v => `babyen får mest ${v === 'mm' ? 'morsmelk' : 'erstatning'}` };
+const tvil = (J = S) => BL.tvil || J?.fil.barn.antall === 2, arket = J => tvil(J) ? 'Om barna' : BL.omArket();
+const ordene = l => l.map(([k, v]) => esc((har(OM, k) ? OM[k](v) : `${k} ${v}`).slice(0, 70)));
+function omHenne(f) {
+  const l = Object.entries(f), to = k => /2$/.test(k); if (!tvil() && !l.some(([k]) => to(k))) return ramse(ordene(l));
+  const egen = k => BL.EGNE.includes(k.replace(/2$/, '')), barn = n => { const x = l.filter(([k]) => egen(k) && to(k) === (n === 2)).map(([k, v]) => [k.replace(/2$/, ''), v]), s = n === 2 ? '2' : '', navn = String(BL.raa['navn' + s] || S.fil.barn['navn' + s] || `Baby ${n}`).slice(0, 40); return x.length ? `${esc(navn)}: ${ramse(ordene(x).map(t => t.replace('babyen får', 'får')))}` : ''; };
+  return [ramse(ordene(l.filter(([k]) => !egen(k)).sort((a, b) => (b[0] === 'antall') - (a[0] === 'antall')))), barn(1), barn(2)].filter(Boolean).join('. ');
+}
 const merk = t => `<p class="merk">${ikon('info')}<span>${t}</span></p>`, raad = t => `<div class="raad raad--mild" role="alert">${ikon('warn')}<p>${t}</p></div>`, godt = (b, t) => `<div class="kp-ok">${ikon('check')}<p><b>${b}</b>${t ? ' ' + t : ''}</p></div>`;
 const liste = l => l.some(Boolean) ? `<ul class="kp-liste">${l.filter(Boolean).map(t => `<li>${t}</li>`).join('')}</ul>` : '';
 function resultat(J) {
   const v = venterPaa(J), n = J.angret ? 0 : J.nyLagt.size - (BL.venter ? [...J.nyLagt].filter(p => BL.finn(p)?.venter).length : 0), f = Object.keys(J.feltLagt).length, m = J.angret ? J.lagt.size : igjen(J), hvorfor = !J.stopp || J.stopp === 'bruker' ? '' : J.stopp === 'nett' ? 'Loggen svarte ikke. Sjekk nettet.' : J.hvorfor || 'Loggen tok ikke imot mer.';
-  if (J.angret) return [J.stopp ? `Det stoppet. ${fl(J.fjernet, OPPF)} er fjernet, og ${tall(m)} står igjen.` : J.fjernet ? `${fl(J.fjernet, OPPF)} er fjernet igjen.` : J.feltBort ? 'Det som ble fylt inn i «Om babyen», er fjernet igjen.' : 'Ingenting ble fjernet.',
+  if (J.angret) return [J.stopp ? `Det stoppet. ${fl(J.fjernet, OPPF)} er fjernet, og ${tall(m)} står igjen.` : J.fjernet ? `${fl(J.fjernet, OPPF)} er fjernet igjen.` : J.feltBort ? `Det som ble fylt inn i «${arket(J)}», er fjernet igjen.` : 'Ingenting ble fjernet.',
     [m && !J.stopp && `${fl(m, OPPF)} ble ikke fjernet. Prøv igjen.`, hvorfor, J.rort && `${fl(J.rort, OPPF)} er endret etter at ${J.rort === 1 ? 'den' : 'de'} ble lagt til, og står fortsatt i loggen.`, J.senere && `${fl(J.senere, OPPF)} fjernes når nettet er tilbake.`]];
-  return [J.stopp && J.alle ? `Det stoppet. ${tall(n)} av ${fl(J.alle, OPPF)} er lagt til.` : m ? `${tall(n)} av ${fl(J.alle, OPPF)} er lagt til.` : n ? `${fl(n, OPPF)} er lagt til.` : v ? 'Ikke lagt til i loggen ennå.' : f ? 'Lagt inn i «Om babyen».' : 'Ingenting ble lagt til.',
-    [hvorfor, v && `${fl(v, OPPF)} ligger på telefonen, og sendes av seg selv når nettet er tilbake.`, m && (J.stopp ? `${fl(m, OPPF)} er ikke lagt til. Prøv igjen, så tas bare resten.` : `Loggen tok ikke imot ${fl(m, OPPF)}. Prøv igjen, så tas bare resten.`), J.fantes && `${fl(J.fantes, OPPF)} var kommet inn i loggen i mellomtiden, og er ikke rørt.`, (n || v) && f && 'Det som var tomt i «Om babyen», er fylt inn.', J.feltIkke && 'Det som er tomt i «Om babyen», ble ikke fylt inn. Prøv igjen.', !m && !v && n && J.sjekket && 'Loggen er lest på nytt, og alt står der.']];
+  return [J.stopp && J.alle ? `Det stoppet. ${tall(n)} av ${fl(J.alle, OPPF)} er lagt til.` : m ? `${tall(n)} av ${fl(J.alle, OPPF)} er lagt til.` : n ? `${fl(n, OPPF)} er lagt til.` : v ? 'Ikke lagt til i loggen ennå.' : f ? `Lagt inn i «${arket(J)}».` : 'Ingenting ble lagt til.',
+    [hvorfor, v && `${fl(v, OPPF)} ligger på telefonen, og sendes av seg selv når nettet er tilbake.`, m && (J.stopp ? `${fl(m, OPPF)} er ikke lagt til. Prøv igjen, så tas bare resten.` : `Loggen tok ikke imot ${fl(m, OPPF)}. Prøv igjen, så tas bare resten.`), J.fantes && `${fl(J.fantes, OPPF)} var kommet inn i loggen i mellomtiden, og er ikke rørt.`, (n || v) && f && `Det som var tomt i «${arket(J)}», er fylt inn.`, J.feltIkke && `Det som er tomt i «${arket(J)}», ble ikke fylt inn. Prøv igjen.`, !m && !v && n && J.sjekket && 'Loggen er lest på nytt, og alt står der.']];
 }
 const knapp = (k, t, kl = 'btn--main', a = '') => `<button type="button" class="btn ${kl}" data-kp="${k}"${a}><span>${t}</span></button>`, fot = (...b) => `<div class="fot">${b.join('')}</div>`, sett = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
 const SIDER = {
   start: () => `<div class="sheet-body kp"><p class="kp-inn" id="kp-sist"></p><div class="kp-st" id="kp-st" role="status"></div>
     <div id="kp-sperret" hidden><label class="navn" for="kp-alt">Hele kopien</label><textarea class="felt kp-alt" id="kp-alt" readonly></textarea></div>
-    <p class="kp-privat">Filen inneholder opplysninger om barnet. Ikke del den med andre.</p>
+    <p class="kp-privat">Filen inneholder opplysninger om ${BL.tvil ? 'barna' : 'barnet'}. Ikke del den med andre.</p>
     <section class="kp-del"><h3>Legg tilbake fra en kopi</h3><p>Bare det som mangler i loggen, legges til. Ingenting blir endret eller slettet, og dere ser hva som skjer først.</p><div id="kp-feil"></div>
       <label class="btn btn--line kp-fil"><span>Velg en fil</span><input type="file" id="kp-fil" accept=".json,.txt,application/json,text/plain" aria-label="Velg en fil med en kopi"></label>
       <button type="button" class="btn btn--quiet" data-kp="lim" aria-expanded="false" aria-controls="kp-lim"><span>Lim inn teksten</span></button>
@@ -177,12 +184,12 @@ const SIDER = {
   forslag() {
     const { fil, nye, felt, finnes, endret } = S, n = nye.length, f = Object.keys(felt).length, t = nye.map(x => x[1].t).filter(Boolean).sort(), a = t.length ? dag(+BL.D(t[0].slice(0, 16))) : '', b = t.length ? dag(+BL.D(t.at(-1).slice(0, 16))) : '', lese = BL.kanLagre === false;
     return `<div class="sheet-body kp"><h3 class="kp-h" tabindex="-1">${n ? `${fl(n, OPPF)} mangler i loggen` : f ? 'Ingen oppføringer mangler' : 'Ingenting mangler'}</h3>
-      <p class="kp-inn">${n ? `${hva(nye)}${a ? a === b ? `, fra ${esc(a)}` : `, fra ${esc(a)} til ${esc(b)}` : ''}.` : f ? 'Bare noe i «Om babyen» er tomt.' : `Alt i kopien finnes i loggen.`}${fil.laget ? ` Kopien ble laget ${esc(naar(fil.laget))}.` : ''}</p>
-      ${liste([n && 'Har dere slettet noe siden kopien, kommer det tilbake.', f && `I «Om babyen» fylles det inn som er tomt nå: ${omHenne(felt)}.${har(felt, 'mlm') ? ' Sjekk at den avtalte mengden fortsatt gjelder.' : ''}`,
+      <p class="kp-inn">${n ? `${hva(nye)}${a ? a === b ? `, fra ${esc(a)}` : `, fra ${esc(a)} til ${esc(b)}` : ''}.` : f ? `Bare noe i «${arket()}» er tomt.` : `Alt i kopien finnes i loggen.`}${fil.laget ? ` Kopien ble laget ${esc(naar(fil.laget))}.` : ''}</p>
+      ${liste([n && 'Har dere slettet noe siden kopien, kommer det tilbake.', f && `I «${arket()}» fylles det inn som er tomt nå: ${omHenne(felt)}.${har(felt, 'mlm') || har(felt, 'mlm2') ? ' Sjekk at den avtalte mengden fortsatt gjelder.' : ''}`,
         (finnes || endret) && `${finnes ? `${fl(finnes, OPPF)} finnes alt.` : ''}${endret ? ` ${finnes ? tall(endret) : fl(endret, OPPF)} er endret siden kopien, og røres ikke.` : ''}`.trim(),
         fil.skadet && `${fl(fil.skadet, OPPF)} i filen har en form loggen ikke kjenner, og blir ikke med.`, fil.deler.length && `Filen har også noe som ikke hører til loggen, og som ikke blir med: ${ramse(fil.deler.slice(0, 3).map(d => `«${esc(d.slice(0, 30))}»`))}${fil.deler.length > 3 ? ' og mer' : ''}.`])}
-      ${n && S.annen ? raad('Fødselsdatoen i kopien er en annen enn i loggen. Sjekk at kopien gjelder babyen før dere legger til noe.') : ''}${(n || f) && lese ? raad('Denne telefonen har bare lesetilgang, og kan ikke legge til noe. Den som delte siden, kan gi redigeringstilgang.') : ''}</div>
-      ${(n || f) && !lese ? fot(knapp('ja', n ? `Legg til ${fl(n, OPPF)}` : 'Fyll inn i «Om babyen»'), knapp('tilbake', 'Avbryt', 'btn--quiet')) : fot(knapp('ferdig', 'Ferdig'), S.gml ? knapp('angre', 'Angre', 'btn--quiet') : knapp('tilbake', 'Velg en annen kopi', 'btn--quiet'))}`;
+      ${n && S.annen ? raad('Fødselsdatoen i kopien er en annen enn i loggen. Sjekk at kopien gjelder ' + (tvil() ? 'barna' : 'babyen') + ' før dere legger til noe.') : ''}${(n || f) && lese ? raad('Denne telefonen har bare lesetilgang, og kan ikke legge til noe. Den som delte siden, kan gi redigeringstilgang.') : ''}</div>
+      ${(n || f) && !lese ? fot(knapp('ja', n ? `Legg til ${fl(n, OPPF)}` : `Fyll inn i «${arket()}»`), knapp('tilbake', 'Avbryt', 'btn--quiet')) : fot(knapp('ferdig', 'Ferdig'), S.gml ? knapp('angre', 'Angre', 'btn--quiet') : knapp('tilbake', 'Velg en annen kopi', 'btn--quiet'))}`;
   },
   gaar: () => `<div class="sheet-body kp"><h3 class="kp-h" tabindex="-1" id="kp-gaar-t"></h3><div class="bar" id="kp-bar" role="progressbar" aria-labelledby="kp-gaar-t" aria-valuemin="0"><i></i></div><p class="kp-antall num" id="kp-antall"></p><p class="kp-privat">La siden stå åpen til det er ferdig.</p></div>${fot(knapp('stopp', 'Stopp', 'btn--quiet'))}`,
   ferdig() {

@@ -12,7 +12,7 @@ const uker = () => { const m = new Map(); for (const h of BL.hendelser()) { cons
 const skjer = n => uker().get(n) || [];
 const egen = h => !!h.avt && h.k !== 'sp', viktig = h => h.k === 'hs' || h.k === 'vx';
 const REKKE = ['vx', 'hs', 'sy', 'an', 'be', 'mp', 'term', 'dr', 'sp', 'ut'];
-let naa = -1, finn = false, kjent = null;
+let naa = -1, finn = false, kjent = null, kjentBarn = 0;
 function kortet(n, alt) {
   const slag = REKKE.filter(k => alt.some(h => h.k === k)), vist = slag.slice(0, 3), til = alt.filter(h => !vist.includes(h.k)).length;
   const termin = alt.some(h => h.k === 'term'), her = n === naa, bak = n < naa, flate = alt.some(egen) ? ' er-varm er-satt' : alt.some(viktig) ? ' er-varm' : '', ord = n === 0 ? 'Født' : termin ? 'Termin' : n === SISTE ? '1 år' : '';
@@ -34,13 +34,13 @@ function tegn() {
   const g = BL.grunn(), har = !!g, henter = !har && !BL.live && /^Henter/.test(BL.mangler);
   linjeDel.hidden = tegnDel.hidden = !har; ruteDel.hidden = !har && !henter; tomDel.hidden = har || henter;
   if (henter) { ruteDel.classList.add('er-vent'); if (!ruteDel.childElementCount) ruteDel.innerHTML = '<i class="uk-kort"></i>'.repeat(16); return; }
-  if (!har) return sett(tomDel, BL.live ? `<div class="empty">${ui.bilde('moon')}<p><b>Når ble babyen født?</b>Da fylles det første året ut her, uke for uke.</p></div><div class="pad"><button type="button" class="btn btn--main" data-logg="innst">Om babyen</button></div>`
+  if (!har) return sett(tomDel, BL.live ? `<div class="empty">${ui.bilde('moon')}<p><b>Når ble ${BL.tvil ? 'barna' : 'babyen'} født?</b>Da fylles det første året ut her, uke for uke.</p></div><div class="pad"><button type="button" class="btn btn--main" data-logg="innst">${BL.omArket()}</button></div>`
     : `<div class="empty">${ui.bilde('moon')}<p><b>Loggen er ikke hentet</b>Ukene vises her når den er på plass.</p></div>`);
   if (ruteDel.classList.contains('er-vent') || !ruteDel.childElementCount) { ruteDel.classList.remove('er-vent'); ruteDel.innerHTML = '<i></i>'.repeat(SISTE + 1); }
   const m = uker(); naa = ukeAv(Date.now()); sett(linjeDel, linjen()); sett(tegnDel, tegnene(m));
   for (let n = 0; n <= SISTE; n++) { const e = ruteDel.children[n], h = kortet(n, m.get(n) || []); if (e._html === h) continue; const ny = el(h), fokus = e === document.activeElement; ny._html = h; e.replaceWith(ny); if (fokus) ny.focus({ preventScroll: true }); }
   if (finn) { finn = false; if (scrollY < 10) finnFrem(); }
-  if (!BL.live) return; for (const a of kjent ? BL.A.filter(a => !kjent.has(a.id)) : []) ruteDel.children[ukeAv(BL.D(String(a.t).slice(0, 10)))]?.classList.add('er-ny');
+  if (!BL.live) return; if (kjentBarn !== BL.barn) { kjentBarn = BL.barn; kjent = null; } for (const a of kjent ? BL.A.filter(a => !kjent.has(a.id)) : []) ruteDel.children[ukeAv(BL.D(String(a.t).slice(0, 10)))]?.classList.add('er-ny');
   kjent = new Set(BL.A.map(a => a.id));
 }
 function finnFrem() {

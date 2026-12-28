@@ -128,6 +128,7 @@ let kjent = null, fulgt = null;
 function angret() { const u = fulgt, d = u && kjent.get(u.id); if (!u || !d || d === u.d) return null; fulgt = null; return aapen() && S.del === 'mnd' && Date.now() - u.naar < 30000 && BL.loc(S.dag || idag()).slice(0, 10) === u.d ? BL.sod(+BL.D(d)) : null; }
 function lagtTil() { const f = kjent; kjent = new Map(BL.A.map(a => [a.id, String(a.t).slice(0, 10)])); if (!f || ui.ark !== 'avtale' || !aapen() || S.del !== 'mnd') return f ? angret() : null; for (const [id, d] of kjent) if (f.get(id) !== d) { fulgt = { id, d, naar: Date.now() }; const { min, maks } = grenser(), t = BL.sod(+BL.D(d)); return t >= min && t <= maks ? t : null; } return null; }
 BL.kalHjem = () => { S.del = 'mnd'; S.dag = S.vist = 0; q('.kal-dag').style.minHeight = ''; alt(); if (aapen()) scrollTo(0, 0); };
+BL.on('barn', () => { kjent = fulgt = null; });
 BL.on('render', () => { minne = new Map(); const t = trygt('ny avtale', lagtTil); if (t) velg(t); else alt(); });
 BL.on('tick', () => { for (const k in TALL) minne.delete(k + idag()); alt(); });
 BL.on('tab', n => { if (n !== 'kalender') { ukerTegnet = false; return; } frisk(); alt(); });

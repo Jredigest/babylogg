@@ -21,13 +21,14 @@ function skjul(d, ferdig) {
   const slutt = () => { d.close(); d.classList.remove('is-closing'); d.style.transform = ''; ferdig?.(); };
   clearTimeout(d.lukkT); if (rolig()) slutt(); else d.lukkT = setTimeout(slutt, 240);
 }
-function sheet({ id = '', title, body = '', foot = '', klasse = '', onOpen, onClose, over = false }) {
+function sheet({ id = '', title, body = '', foot = '', klasse = '', onOpen, onClose, over = false, hvem }) {
   clearTimeout(ark.lukkT); over ||= overNeste; overNeste = false; const oppe = naa && ark.open && !ark.classList.contains('is-closing');
   if (over && oppe && naa.id !== id) bunke.push({ naa, el: ark.firstElementChild, klasse: ark.className, topp: ark.scrollTop });
   else { if (!(oppe && naa.id === id)) for (const u of bunke.splice(0)) u.naa.onClose?.(); if (naa) { const f = naa.onClose; naa = null; f?.(); } }
   const t = $('toast'); if (t.parentNode === ark) document.body.append(t);
   ark.className = 'sheet ' + klasse; ark.dataset.id = id; const el = document.createElement('div'); el.className = 'sheet-in';
-  el.innerHTML = `<div class="sheet-grab"></div><div class="sheet-top"><h2 id="sheet-t" tabindex="-1" autofocus></h2><button type="button" class="rbtn" data-lukk aria-label="Lukk">${ikon('close')}</button></div>${body}${foot}`;
+  el.innerHTML = `<div class="sheet-grab"></div><div class="sheet-top"><h2 id="sheet-t" tabindex="-1" autofocus></h2><button type="button" class="rbtn" data-lukk aria-label="Lukk">${ikon('close')}</button></div>${hvem && BL.tvil ? BL.tv.velger(hvem) : ''}${body}${foot}`;
+  if (hvem && BL.tvil) BL.tv.koble(el, hvem);
   el.querySelector('#sheet-t').textContent = title; ark.replaceChildren(el); naa = { id, onClose }; vis(ark); ark.scrollTop = 0; onOpen?.(el); return el;
 }
 let lukket = -1e9, tilArk = false; document.addEventListener('click', e => { if (!e.detail || performance.now() - lukket >= 300 || e.target.closest?.(tilArk ? '.toast' : '.toast,dialog[open]:not(.is-closing)')) return; e.stopPropagation(); e.preventDefault(); }, true);
@@ -118,19 +119,20 @@ function tab(n) {
   document.documentElement.dataset.fane = n; scrollTo(0, topp[n] || 0); BL.fire('tab', n);
 }
 const former = {}, form = (k, f) => { former[k] = f; };
-function logg(k, rad) { const f = former[k]; if (!f) { toast('Dette skjemaet er ikke klart ennå.'); return; } try { f(rad); } catch (e) { console.error(e); toast('Noe gikk galt. Prøv igjen.'); } }
+document.addEventListener('click', e => { const b = BL.tvil && e.target.closest?.('[data-barn]'); if (b) BL.velgBarn(b.dataset.barn); }, true);
+function logg(k, rad) { if (BL.tvil && rad?.key) { const n = BL.barnAv(BL.finn(rad.key) || rad); if (n !== 'b') BL.velgBarn(n); } const f = former[k]; if (!f) { toast('Dette skjemaet er ikke klart ennå.'); return; } try { f(rad); } catch (e) { console.error(e); toast('Noe gikk galt. Prøv igjen.'); } }
 function loggOver(k, rad) { overNeste = true; try { logg(k, rad); } finally { overNeste = false; } }
 const ring = () => logg('ring');
 const DYPT = { mat: 'mat', bleie: 'bleie', pump: 'pump', vekt: 'vekt', temp: 'temp', prove: 'prove', ring: 'ring', mer: 'mer', avtale: 'avtale', kontroll: 'kontroll', kopi: 'kopi' };
 function lenke() { const [h, k = ''] = location.hash.slice(1).split('-'); if (FANER.includes(h)) tab(h); else if (Object.hasOwn(DYPT, h)) logg(DYPT[h], h === 'bleie' && /^(v|a|va)$/.test(k) ? { valg: k } : /^\d{4}$/.test(k) ? { forslag: k } : undefined); if (h) try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
 addEventListener('hashchange', lenke);
 const fotTopp = el => { const f = el.querySelector('.fot:not([hidden])')?.getBoundingClientRect(), a = el.closest('.sheet')?.getBoundingClientRect(); return f && (!a || f.width > a.width * .6) ? f.top : Math.min(innerHeight, a ? a.bottom : innerHeight); };
-const bunn = () => { const t = document.querySelector('.tabs').getBoundingClientRect().top; return t > 1 ? t : innerHeight; };
+const bunn = () => { const t = (BL.tv?.linje() || document.querySelector('.tabs')).getBoundingClientRect().top; return t > 1 ? t : innerHeight; };
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-step]'); if (s) { if (holdt) holdt = false; else steg(s); return; }
   const b = e.target.closest('[data-tab],[data-logg],[data-ring],[data-lukk],[data-rad]'); if (!b) return;
   const aapne = b.closest('[data-over]') ? loggOver : logg;
-  if (b.dataset.tab) tab(b.classList.contains('tab') && sist[b.dataset.tab] || b.dataset.tab); else if (b.dataset.logg) aapne(b.dataset.logg);
+  if (b.dataset.tab) tab(b.classList.contains('tab') && sist[b.dataset.tab] || b.dataset.tab); else if (b.dataset.logg) aapne(b.dataset.logg, b.dataset.hvem && BL.tvil ? { hvem: b.dataset.hvem } : undefined);
   else if (b.dataset.ring !== undefined) ring(); else if (b.dataset.lukk !== undefined) lukk();
   else if (b.dataset.rad) { const r = BL.finn(b.dataset.rad); if (r) aapne(b.dataset.rad.startsWith('avtaler/') ? 'avtale' : r.g != null ? 'vekt' : r.k, { ...r, key: b.dataset.rad }); }
 });

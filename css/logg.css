@@ -79,3 +79,14 @@
 .avt-inn+.avt-inn{margin-top:10px}
 .lg-prove>.chips:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .lg-prove>.chips .chip span{padding:0 4px;white-space:nowrap}
 @media (max-width:350px){.lg-prove>.chips .chip span{font-size:14px;padding:0 2px}}
+.lg-flytt:not(:empty){margin:0 0 4px;font-size:var(--t-s);line-height:1.4;text-align:center;color:var(--ink)} .lg-flytt[hidden]{display:none} .sheet--lg .tv-velg:has(:disabled){opacity:.6}
+.lg-skjema .btn-val:has(.tv-i){gap:7px} .lg-skjema .btn-val *{pointer-events:none} .lg-skjema .btn--main:has(.tv-i){gap:8px} .lg-skjema .btn-val b{font-weight:600} .lg-skjema .btn-val b[hidden]{display:none}
+.lg-par[hidden],.lg-scene[hidden],.lg-midt[hidden],.lg-farger-b[hidden]{display:none}
+.lg-par{margin-top:14px} .lg-barn+.lg-barn{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair)}
+.lg-barn h3{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600} .lg-barn h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lg-merk-b .merk{margin-top:6px}
+.lg-fire,.lg-farger-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:8px -6px 0}
+.lg-fire .lg-hva{justify-content:flex-start;gap:7px;padding:2px 0;font-size:var(--t-s);line-height:1.2;text-align:center} .lg-fire .lg-hva .ring{--ring:64px}
+.lg-farger-b{margin-top:12px} .lg-farger-b .lg-farge i{width:44px;height:44px}
+@media (max-width:350px){.lg-fire .lg-hva .ring{--ring:56px}}
+.sheet--lg .tv-velg label{padding:0 2px} .sheet--lg .tv-velg label>span{gap:5px}
+html[data-tv] .lg-scene:not(.er-farge) .lg-hva .lg-ord{display:grid;place-items:center;min-height:45px}
