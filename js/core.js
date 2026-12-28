@@ -1,5 +1,5 @@
 (() => {
-const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.3';
+const H = 36e5, M = 6e4, DAY = 864e5, VERSJON = '0.5.4';
 const p2 = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const loc = d => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -306,6 +306,7 @@ const DR = [{ k: 'dvit', navn: 'D-vitamin', middel: 'Dråper med 2 mikrogram per
 const dose = (k, t) => ({ mm: 5, mme: 3 })[t];
 const gitt = k => L.find(e => e.k === 'dr' && e.hva === k && String(e.t).slice(0, 10) === loc(new Date()).slice(0, 10)) || null;
 const drStart = d => { if (!I.fodt) return null; const x = D(I.fodt); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + d.dag); return +x; };
+const drMnd = k => k === 'dvit' ? 12 : I.fvekt >= 2000 && I.fvekt <= 2500 ? 6 : I.fvekt && I.fvekt < 2000 ? 12 : 0;
 const lagrer = {};
 async function giDraper(k) {
   if (lagrer[k]) return null; const d = DR.find(x => x.k === k), alt = () => { const g = gitt(k); if (g) say(`Allerede gitt i dag kl. ${String(g.t).slice(11, 16)}.`); return !!g; };
@@ -328,7 +329,7 @@ function oppsummering() {
 }
 const HOT = {}, hot = (navn, get, set) => { HOT[navn] = { get, set }; if (hotData && hotData[navn] !== undefined) { const d = hotData[navn]; delete hotData[navn]; try { set(d); } catch (x) { console.error(x); } } };
 let hotData = null;
-const BL = { PROVER, MAATE, proveOrd, prover: proveliste, proveserier, VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, giDraper, oppsummering, hot, setHvem,
+const BL = { PROVER, MAATE, proveOrd, prover: proveliste, proveserier, VERSJON, antall, bleieNavn, medPlan, planDogn, avPlan, planOrd, planSum, tempOppf, vaate, klar, sagt, angre, lik, eldre, H, M, DAY, on, fire, esc, loc, D, ms, hm, num, n1, no, dur, siden, sod, dag0, dato, dagnavn, nar, nid, strip, OPT, TYPE, nm, bilde, farge, put, add, endre, slett, innstill, hentAlt, SAMLINGER, finn, say, step, perDogn, slots, next, planDag, maltider, nettopp, naer, alder, alderTekst, korrigert, svang, tilTermin, ukeDag, pct, mmAv, sum, iDag, dogn, wts, kilo, need, want, line, kort, alle, tempRad, vektRad, sovn, hud, DR, dose, gitt, drStart, drMnd, giDraper, oppsummering, hot, setHvem,
   get L() { return L; }, get W() { return W; }, get A() { return A; }, get Q() { return Q; }, get T() { return T; }, get P() { return P; }, get I() { return I; }, get live() { return live; }, get db() { return db; }, get status() { return status; }, get mangler() { return live ? '' : basis || HENTER; }, get fraDag() { return fraDag; }, get hvem() { return hvem; }, get eier() { return eier; }, get kanLagre() { return kan; }, get venter() { return KO.size; } };
 for (const k of Object.keys(BL)) { const d = Object.getOwnPropertyDescriptor(BL, k); if ('value' in d) d.writable = false; d.configurable = false; Object.defineProperty(BL, k, d); }
 window.BL = BL;

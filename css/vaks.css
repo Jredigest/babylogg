@@ -1,0 +1,17 @@
+.vk{display:grid;gap:18px;width:calc(100% - 2*var(--gap));padding:16px;text-align:left} .vk:active{background:var(--s2)}
+.vk-neste{display:grid;grid-template-columns:44px minmax(0,1fr) 24px;gap:0 14px;align-items:center} .vk-neste>.ico{color:var(--ink-2)}
+.vk-tid{display:grid;gap:14px;margin:0 14px 0 4px}
+.vk-linje{position:relative;display:block;height:83px}
+.vk-linje::before{content:"";position:absolute;left:0;right:0;top:36px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--diaper) var(--har),color-mix(in srgb,var(--diaper) 28%,var(--s1)) var(--har))}
+.vk-idag{position:absolute;top:0;transform:translateX(-50%);font-size:var(--t-xs);font-weight:600;line-height:18px;white-space:nowrap} .vk-idag.er-forst{left:-2px!important;transform:none} .vk-idag.er-sist{left:auto!important;right:-14px;transform:none}
+.vk-naa{position:absolute;top:19px;width:3px;height:9px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+.vk-pkt{position:absolute;top:29px;display:grid;justify-items:center;width:40px;margin-left:-20px;font-size:var(--t-xs);line-height:1.2;color:var(--ink-2)}
+.vk-pkt i{width:18px;height:18px;margin-bottom:5px;border-radius:50%;background:var(--s1);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--diaper) 70%,var(--s1)),0 0 0 3px var(--s1)}
+.vk-pkt b{font-weight:600} .vk-pkt.er-neste{color:var(--ink)} .vk-pkt.er-neste i{box-shadow:inset 0 0 0 4px var(--diaper),0 0 0 3px var(--s1)} .vk-pkt.er-gitt i{background:var(--diaper)}
+.vk-bane{display:grid;gap:6px;font-size:var(--t-s);line-height:1.25;color:var(--ink-2)} .vk-bane>span{white-space:nowrap} .vk-bane b{font-weight:600;color:var(--ink)}
+.vk-bane i{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--health) var(--har),color-mix(in srgb,var(--health) 30%,var(--s1)) var(--har))}
+.vk-bane .er-aapen{-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent);mask-image:linear-gradient(90deg,#000 40%,transparent)}
+.vk-v+.vk-v{margin-top:16px;padding-top:14px;border-top:1px solid var(--hair)} .vk-v .avt-gjor{gap:10px;flex-wrap:wrap}
+.hj-pkt .vk-ok{display:flex;align-items:center;gap:6px;color:var(--ink)} .vk-ok .ico{width:18px;height:18px;color:var(--health)}
+.hj-pkt.vk-uten{grid-template-columns:44px minmax(0,1fr)} .hj-pkt.vk-uten::before{left:21px} .vk-om{margin-bottom:20px}
+@media (max-width:350px){.sheet:has(#vk-ark) #sheet-t{font-size:20px}}

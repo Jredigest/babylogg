@@ -150,7 +150,7 @@ const forklaring = p => (p.uker ? `Vaksinene følger fødselsdatoen. Utvikling f
  
 const egetHTML = h => [h.avt?.sted && esc(h.avt.sted), h.plan && h.avt?.txt && ord(h.avt.txt)].filter(Boolean).map(t => `<p class="avt-sted">${t}</p>`).join('');
  
-const gjorHTML = h => { const b = h.avt ? [`data-rad="avtaler/${esc(h.avt.id)}"`, 'Endre'] : h.k === 'sp' ? [`data-ferdig="${esc(h.id)}"`, 'Ferdig'] : ['hs', 'vx', 'sy'].includes(h.k) ? [`data-tid="${esc(h.id)}"`, 'Sett tid'] : null; return b ? `<div class="avt-gjor"><button type="button" class="hend-tid" ${b[0]} data-f="${esc(h.id)}" aria-label="${b[1]}: ${esc(h.t)}">${b[1]}</button></div>` : ''; };
+const gjorHTML = h => { const b = h.avt ? [`data-rad="avtaler/${esc(h.avt.id)}"`, 'Endre'] : h.k === 'sp' ? [`data-ferdig="${esc(h.id)}"`, 'Ferdig'] : ['hs', 'vx', 'sy'].includes(h.k) && !h.hs ? [`data-tid="${esc(h.id)}"`, 'Sett tid'] : null; return b ? `<div class="avt-gjor"><button type="button" class="hend-tid" ${b[0]} data-f="${esc(h.id)}" aria-label="${b[1]}: ${esc(h.t)}">${b[1]}</button></div>` : ''; };
 function planHTML() {
   if (!BL.live) return `<p class="merk">${ikon('info')}<span>Loggen er ikke hentet. Datoene vises her når den er på plass.</span></p>`;
   const p = plan(), ny = `<button type="button" class="btn btn--line avt-ny" data-logg="avtale" data-f="ny">${ikon('plus')}Ny avtale</button>`, uten = p?.T ? '' : `<p class="merk">${ikon('info')}<span>${HENVIS}</span></p><button type="button" class="btn btn--main hj-luft" data-logg="innst">Åpne «Om babyen»</button>`; if (!p) return ny + uten;
@@ -271,7 +271,7 @@ const egenRad = t => `<p><b>Vårt tips</b>${esc(t.txt)}</p><button type="button"
 function kategori(k) {
   const [, navn, tall, tekst, tips, kilder] = finnKat(k), str = tall.length > 8 ? 'l' : tall.length > 5 ? 'm' : 's';
   const el = ark({ id: 'tips-' + k, title: navn, body: `<div class="sheet-body"><div class="hj-tall hj-tall--${str}"><p><b class="num">${ord(tall)}</b> <span>${ord(tekst)}</span></p>${bilde(KAT[k])}</div>
-    <ul class="hj-egne"></ul><ul class="hj-raad">${tips.map(t => `<li>${raad(t)}</li>`).join('')}</ul>${kilderHTML(kilder)}
+    <ul class="hj-egne"></ul><ul class="hj-raad">${tips.map(t => `<li>${raad(t)}</li>`).join('')}</ul>${k === 'vaksine' && BL.vaks ? `<button type="button" class="btn hj-knapp hj-luft" data-logg="vaks">Se datoene</button>` : ''}${kilderHTML(kilder)}
     <form class="hj-eget" novalidate><label class="navn" for="hj-eget">Legg til eget tips</label><textarea class="felt" id="hj-eget" rows="1" maxlength="400" placeholder="Noe som virker hos dere?"></textarea><button class="btn btn--main" hidden>Legg til</button></form></div>`,
     tegn: el => liste(el.querySelector('.hj-egne'), egne(k), 'hj-egen', egenRad) });
   const f = el.querySelector('#hj-eget'), knapp = el.querySelector('.hj-eget button');
@@ -311,7 +311,8 @@ function finnAlt(ordene) {
   for (const p of BL.papir?.sok() || []) hel(p.navn, p.bilde, `data-papir="${p.id}"`, p.linjer);
   for (const K of Object.values(KORT)) hel(K.navn, 'b_' + K.id, `data-sign="${K.id}"`, kortTekst(K), `${K.navn} ${K.kort}`);
   for (const [k, navn, tall, tekst, tips] of BLI.TIPS) gruppe(navn, KAT[k], `data-kat="${k}"`, [...egne(k).map(t => [t.txt, 'Vårt tips']), ...tips.map(t => [t])], alle(`${navn} ${tall} ${tekst}`) ? `<b>${esc(tall)}</b> ${ord(tekst)}` : '');
-  gruppe('Det som kommer', 'calendar', 'data-logg="kommer"', BLI.PLAN.map(e => [`${e.t}. ${e.x}`]));
+  if (BL.vaks) gruppe('Vaksiner og tilskudd', 'syringe', 'data-logg="vaks"', BL.vaks.sok().map(t => [t]));
+  gruppe('Det som kommer', 'calendar', 'data-logg="kommer"', BLI.PLAN.filter(e => !BL.vaks || e.k !== 'vx').map(e => [`${e.t}. ${e.x}`]));
   gruppe('Arket om dråper', 'dropper', 'data-arket', [...T.rader.map(([n, a, b]) => [`${n}: ${a}. Mest erstatning: ${b}`]), [T.note]]);
   return ut;
 }
@@ -427,6 +428,7 @@ const skall = () => `<header class="view-top"><h1>Informasjon</h1><button type="
   ${nodHTML()}
   ${signHTML()}
   
+  ${BL.vaks ? '<section id="hj-vaks" aria-labelledby="hj-vaks-t"><div class="sec"><h2 id="hj-vaks-t">Vaksiner og tilskudd</h2></div><div id="hj-vaks-inn"></div></section>' : ''}
   <div id="hj-draaper"><div class="sec"><h2 tabindex="-1">D-vitamin</h2><button type="button" class="lenke hj-mer" data-arket>Se mer</button></div><section class="card" id="hj-dr" aria-label="D-vitamin"></section></div>
   <div class="sec"><h2>Det som kommer</h2><span class="avt-to"><button type="button" class="lenke" data-logg="avtale" aria-label="Ny avtale">${ikon('plus')}Avtale</button><button type="button" class="lenke hj-mer" data-logg="kommer">Vis alle</button></span></div><div id="hj-kommer"></div>
   <div class="sec"><h2>Spørsmål til neste kontroll</h2><button type="button" class="lenke hj-mer hj-kontroll" data-logg="kontroll">Åpne kontroll</button></div>
@@ -445,7 +447,7 @@ function kopiHTML() {
 
 const trygt = f => { try { f(); } catch (e) { console.error(e); } };
 const tegnDraaper = () => sett($('#hj-dr'), draaperHTML());
-function tegn() { trygt(() => sett($('#hj-papir-inn'), BL.papir?.html())); trygt(tegnDraaper); trygt(() => sett($('#hj-kommer'), kommerHTML())); trygt(tegnSporsmal); trygt(() => sett($('#hj-kopi'), kopiHTML())); trygt(fyllNavn); setTimeout(fyllNavn); trygt(tegnSok); trygt(() => aapent?.tegn()); }
+function tegn() { trygt(() => sett($('#hj-papir-inn'), BL.papir?.html())); trygt(() => sett($('#hj-vaks-inn'), venter() ? '' : BL.vaks?.html())); trygt(tegnDraaper); trygt(() => sett($('#hj-kommer'), kommerHTML())); trygt(tegnSporsmal); trygt(() => sett($('#hj-kopi'), kopiHTML())); trygt(fyllNavn); setTimeout(fyllNavn); trygt(tegnSok); trygt(() => aapent?.tegn()); }
 
 function koble() {
   const sok = $('#hj-sok'), spor = $('#hj-spor-t'), nyttSok = v => { sok.value = kladd.sok = v; tegnSok(); };
@@ -465,13 +467,13 @@ function koble() {
   });
 }
  
-const APNE = { ring: () => ui.ring(), innst, kommer, arket };
+const APNE = { ring: () => ui.ring(), innst, kommer, arket, vaks: () => ui.logg('vaks') };
 function hent() { const id = aapent?.id || '', tekst = Object.values(kladd).some(noe); return id || tekst ? { ...kladd, ark: id, fane: ui.fane === 'hjelp' } : undefined; }
 function gjenopprett(s) {
   taImot(s); Object.assign(kladd, { sok: s.sok || '', tips: { ...s.tips }, felt: { ...s.felt } }); husk(); $('#hj-sok').value = kladd.sok; $('#hj-spor-t').value = kladd.spor; tegn(); if (s.fane) ui.tab('hjelp');
   const k = String(s.ark || ''); if (Object.hasOwn(APNE, k)) APNE[k](); else if (k.startsWith('tips-') && finnKat(k.slice(5))) kategori(k.slice(5)); else if (k.startsWith('svar-')) svarArk(k.slice(5)); else if (Object.hasOwn(KORT, k.replace('sign-', ''))) signal(k.replace('sign-', '')); else if (k.startsWith('papir-')) BL.papir?.aapne(k.slice(6));
 }
-BL.hjelp = { ord, boks, ark, sett, arket };      
+BL.hjelp = { ord, boks, ark, sett, arket, datoHTML, naarOrd, kilderHTML };      
 function start() {
   rot.innerHTML = skall(); koble(); BL.on('render', tegn); BL.on('tick', () => { trygt(fyllNavn); if (noe(kladd.sendt)) trygt(tegnSporsmal); }); tegn(); BL.hot('hjelp', hent, gjenopprett); lyttDeling();
   addEventListener('claude:export', e => { e.detail?.setRows?.('#hj-sign', Object.values(KORT).flatMap(K => [...kortTekst(K), ...(K.husk || []).map(t => 'Husk: ' + t)].map(t => ({ Gruppe: K.gn, Signal: K.navn, Tekst: t })))); e.detail?.setRows?.('#hj-papir', (BL.papir?.sok() || []).flatMap(p => p.linjer.map(t => ({ Gruppe: p.gruppe, Papir: p.navn, Tekst: t })))); e.detail?.setRows?.('#hj-fliser', BLI.TIPS.flatMap(([k, navn, tall, tekst, tips]) => [`${tall} ${tekst}`, ...tips, ...egne(k).map(t => 'Vårt tips: ' + t.txt)].map(t => ({ Tema: navn, Tips: t })))); });

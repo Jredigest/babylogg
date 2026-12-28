@@ -7,21 +7,28 @@ const dag = (t, n = 0) => { const d = new Date(t); return new Date(d.getFullYear
 const mnd = (t, m) => { const d = new Date(t), y = d.getFullYear(), k = d.getMonth() + m; return new Date(y, k, Math.min(d.getDate(), new Date(y, k + 1, 0).getDate())); };
 const nr = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
 function grunn() { const f = BL.I.fodt ? BL.D(BL.I.fodt) : null; if (!f || isNaN(f)) return null; const B = dag(f), s = BL.svang() || { dager: 280, igjen: 0, sikker: false }; return { B, T: dag(B, s.igjen), uker: s.igjen / 7, ...s }; }
-const planId = e => [e.k, e.term ? 'term' : e.cd != null ? 'cd' + e.cd : e.cm != null ? 'cm' + e.cm : e.m != null ? 'm' + e.m : 'd' + (Array.isArray(e.d) ? e.d[0] : e.d), ...(e.pre ? ['pre'] : [])].join('-');
+const planId = e => [e.k, e.term ? 'term' : e.cd != null ? 'cd' + e.cd : e.cm != null ? 'cm' + e.cm : e.m != null ? 'm' + e.m : 'd' + (Array.isArray(e.d) ? e.d[0] : e.d), ...(e.pre ? ['pre'] : []), ...(e.bcg ? ['bcg'] : [])].join('-');
 const dagAv = a => +dag(+BL.D(String(a.t).slice(0, 10)));
-let liste = null;
+const dagFor = (e, g) => e.term ? g.T : e.cd != null ? dag(g.T, e.cd) : e.cm != null ? mnd(g.T, e.cm) : e.m != null ? mnd(g.B, e.m) : dag(g.B, Array.isArray(e.d) ? e.d[0] : e.d);
+let liste = null, forNoen = [];
 function hendelser() {
-  if (liste) return liste; const g = grunn(), o = [], satt = new Map(), egne = [];
+  if (liste) return liste; forNoen = []; const g = grunn(), o = [], satt = new Map(), egne = [];
   for (const a of BL.A) { if (!isFinite(dagAv(a))) continue; if (a.plan && !satt.has(a.plan)) satt.set(a.plan, a); else egne.push(a); }
+  const timer = new Map(satt);
   const kl = a => String(a.t).slice(11, 16), av = (a, id, k, t, x, e) => { const d = dagAv(a); return { id, k, t, x, a: e?.a, fra: d, til: d, kl: kl(a), avt: a, plan: !!e, ok: !!a.ok }; };
   if (g) for (const e of BLI.PLAN) {
     if (e.term && !g.uker || e.pre && !(g.dager < 224)) continue; const id = planId(e), a = satt.get(id), x = e.term && g.sikker ? 'Korrigert alder regnes herfra.' : e.x; if (a) { satt.delete(id); o.push(av(a, id, e.k, a.navn || e.t, x, e)); continue; }
-    const spenn = Array.isArray(e.d), d = e.term ? g.T : e.cd != null ? dag(g.T, e.cd) : e.cm != null ? mnd(g.T, e.cm) : e.m != null ? mnd(g.B, e.m) : dag(g.B, spenn ? e.d[0] : e.d);
-    o.push({ id, k: e.k, t: e.t, x, a: e.a, fra: +d, til: +(spenn ? dag(g.B, e.d[1]) : d), kl: '', avt: null, plan: true, ok: false });
+    const hs = e.k === 'vx' && timer.get(id.replace(/^vx(-[dm]\d+).*$/, 'hs$1')) || null, spenn = Array.isArray(e.d), d = hs ? dagAv(hs) : +dagFor(e, g);
+    (e.bcg ? forNoen : o).push({ id, k: e.k, t: e.t, x, a: e.a, fra: d, til: spenn ? +dag(g.B, e.d[1]) : d, kl: '', avt: null, plan: true, ok: false, ...(hs ? { hs } : {}) });
   }
   for (const a of [...satt.values(), ...egne]) o.push(av(a, 'avtaler/' + a.id, SLAG[a.k] ? a.k : 'an', a.navn || (SLAG[a.k] || SLAG.an)[0], a.txt || ''));
   return liste = o.sort((p, q) => p.fra - q.fra || p.til - q.til || (p.kl || '99') .localeCompare(q.kl || '99'));
 }
+function vaksiner() {
+  const g = grunn(), H = new Map([...hendelser(), ...forNoen].map(h => [h.id, h]));
+  return BLI.PLAN.filter(e => e.k === 'vx' && !(e.pre && !(g?.dager < 224))).map(e => { const id = planId(e); return { e, h: H.get(id) || { id, k: e.k, t: e.t, x: e.x, fra: 0, til: 0, kl: '', avt: null, plan: true, ok: false }, dag: g ? +dagFor(e, g) : 0, senest: g && e.inn ? +dag(g.B, e.inn) : 0 }; });
+}
+const vedMnd = m => { const g = grunn(); return g ? +mnd(g.B, m) : 0; };
 const paaDag = t => { const d = +dag(t); return hendelser().filter(h => h.fra <= d && d <= h.til); };
 function alderVed(t) { const g = grunn(); if (!g) return null; const d = nr(t) - nr(g.B), k = d - g.igjen, s = g.dager + d; return { d, uke: Math.floor(d / 7), dag: ((d % 7) + 7) % 7, sv: g.uker && k < 0 && d >= 0 ? [Math.floor(s / 7), s % 7] : null, korr: g.uker && k >= 0 ? Math.floor(k / 7) : null }; }
 const fl = (n, en, fler) => `${n} ${n === 1 ? en : fler}`;
@@ -36,18 +43,22 @@ function dagen(t) { const a = +dag(t); let d = minne.get(a); if (d) return d; co
 const siste24 = (naa = Date.now()) => summer(naa - 24 * H + 1, naa + 6e4 + 1, naa);
 const FAAR_TIME = ['hs', 'vx', 'sy'];
 function hendelseRad(h, { dato = false, paa = 0, tekst: medTekst = true } = {}) {
-  const [navn, b, farge] = SLAG[h.k], { esc } = BL, spenn = h.til > h.fra, o = { day: 'numeric', month: 'short' }, dt = t => BL.dato(t, o).replace(/\.$/, ''), naar = [dato ? spenn ? `${new Date(h.fra).getMonth() === new Date(h.til).getMonth() ? new Date(h.fra).getDate() + '.' : dt(h.fra)}–${dt(h.til)}` : (h.avt || !FAAR_TIME.includes(h.k) ? '' : 'rundt ') + dt(h.fra) : '', h.kl ? 'kl. ' + h.kl : ''].filter(Boolean).join(' ');
+  const [navn, b, farge] = SLAG[h.k], { esc } = BL, spenn = h.til > h.fra, o = { day: 'numeric', month: 'short' }, dt = t => BL.dato(t, o).replace(/\.$/, ''), naar = [dato ? spenn ? `${new Date(h.fra).getMonth() === new Date(h.til).getMonth() ? new Date(h.fra).getDate() + '.' : dt(h.fra)}–${dt(h.til)}` : (h.avt || h.hs || !FAAR_TIME.includes(h.k) ? '' : 'rundt ') + dt(h.fra) : '', h.kl ? 'kl. ' + h.kl : ''].filter(Boolean).join(' ');
   const under = [navn !== h.t && h.k !== 'sp' ? navn : '', naar, h.avt?.sted || ''].filter(Boolean).map(esc).join(', '), tekst = medTekst ? h.avt?.txt || (h.plan ? h.x : '') : '';
   const inni = `<span class="ring ring--s">${BL.ui.bilde(b)}</span><span class="row-main"><b>${esc(h.t)}</b>${under ? `<span>${under}</span>` : ''}${tekst ? `<span>${esc(tekst)}</span>` : ''}</span>`, st = ` style="--hue:var(${farge})"`;
   if (h.avt) return `<li><button type="button" class="row" data-rad="avtaler/${esc(h.avt.id)}"${st}>${inni}${h.ok ? `<span class="hend-ok">${BL.ui.ikon('check')}Ferdig</span>` : BL.ui.ikon('next', 'row-go')}</button></li>`;
   if (h.k === 'sp') return `<li><div class="row"${st}>${inni}<button type="button" class="hend-tid" data-ferdig="${h.id}" aria-label="Ferdig med: ${esc(h.t)}">Ferdig</button></div></li>`;
-  if (FAAR_TIME.includes(h.k)) return `<li><button type="button" class="row" data-tid="${h.id}"${paa ? ` data-dag="${BL.loc(paa).slice(0, 10)}"` : ''}${st}>${inni}<span class="hend-tid">Sett tid</span></button></li>`;
+  if (FAAR_TIME.includes(h.k) && !h.hs) return `<li><button type="button" class="row" data-tid="${h.id}"${paa ? ` data-dag="${BL.loc(paa).slice(0, 10)}"` : ''}${st}>${inni}<span class="hend-tid">Sett tid</span></button></li>`;
   if (h.k === 'dr') return `<li><button type="button" class="row" data-logg="dr"${st}>${inni}${BL.ui.ikon('next', 'row-go')}</button></li>`;
   return `<li><div class="row"${st}>${inni}</div></li>`;
 }
-const settTid = (id, paa) => { const h = hendelser().find(h => h.id === id), d = paa ? +dag(+BL.D(paa)) : 0; if (h) BL.ui.logg('avtale', { plan: h.id, k: h.k, navn: h.t, t: BL.loc(d >= h.fra && d <= h.til ? d : Math.max(h.fra, +dag(Date.now()))).slice(0, 10) }); };
+const finn = id => hendelser().find(h => h.id === id) || forNoen.find(h => h.id === id);
+const settTid = (id, paa) => { const h = finn(id), d = paa ? +dag(+BL.D(paa)) : 0; if (h) BL.ui.logg('avtale', { plan: h.id, k: h.k, navn: h.t, t: BL.loc(d >= h.fra && d <= h.til ? d : Math.max(h.fra, +dag(Date.now()))).slice(0, 10) }); };
 let jobb = false;
-async function ferdig(id) { const h = hendelser().find(h => h.id === id); if (!h || h.avt || jobb || !BL.klar()) return; jobb = true; try { await BL.add({ t: BL.loc(Date.now()).slice(0, 10), k: h.k, navn: h.t, plan: h.id, ok: true }, 'Krysset av.', 'avtaler'); } finally { jobb = false; } }
+async function ferdig(id) {
+  const h = finn(id), gml = h?.avt && BL.strip(h.avt); if (!h || h.ok || jobb || !BL.klar()) return; jobb = true;
+  try { if (gml) await BL.endre('avtaler/' + h.avt.id, { ...gml, ok: true }, 'Krysset av.', gml); else await BL.add({ t: BL.loc(h.hs ? h.fra : Date.now()).slice(0, 10), k: h.k, navn: h.t, plan: h.id, ok: true }, 'Krysset av.', 'avtaler'); } finally { jobb = false; }
+}
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-tid],[data-ferdig]'); if (b) b.dataset.tid ? settTid(b.dataset.tid, b.dataset.dag) : ferdig(b.dataset.ferdig); });
 const ukeTips = n => (BLI.UKE || []).filter(([a, b]) => a <= n && n <= b).map(([, , k, i]) => { const t = BLI.TIPS.find(t => t[0] === k); return t && t[4]?.[i] ? { k, tittel: t[1], tekst: t[4][i] } : null; }).filter(Boolean);
 const KONTROLL = /kontroll|vei(e|ing)|vekt|samtale|helsestasjon|lege|sykehus|avdeling|poliklin|barsel|jordmor|vaksine|temp|undersøk/i;
@@ -93,5 +104,5 @@ function notatForslag(naa = Date.now()) {
   return o.sort((a, b) => a.dag - b.dag);
 }
 BL.on('render', () => { liste = null; minne = new Map(); }); BL.on('tick', () => { minne = new Map(); });
-Object.assign(BL, { siste24, SLAG, dag, mnd, dagnr: nr, grunn, hendelser, paaDag, alderVed, alderOrd, korrOrd, dagen, hendelseRad, settTid, ukeTips, erKontroll, naarStarter, kontrollNaa, datoITekst, notatAvtale, notatForslag, notatFerdig });
+Object.assign(BL, { siste24, SLAG, dag, mnd, dagnr: nr, grunn, hendelser, vaksiner, vedMnd, paaDag, alderVed, alderOrd, korrOrd, dagen, hendelseRad, settTid, ukeTips, erKontroll, naarStarter, kontrollNaa, datoITekst, notatAvtale, notatForslag, notatFerdig });
 })();
